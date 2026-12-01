@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Interactive Wall Test Rig</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --ink:#111111;
+    --muted:#6b6b6b;
+    --line:#e7e7e7;
+    --red:#e30613;
+    --blue:#0038d0;
+    --yellow:#f5c400;
+    --panel:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#fff;
+    color:var(--ink);
+    font-family:"Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, [role="button"]{ min-height:36px; min-width:36px; }
+  button{ font:inherit; cursor:pointer; }
+
+  /* ---------- WALL ---------- */
+  #wall{ position:fixed; inset:0; width:100%; height:100%; display:block; background:#fff; touch-action:none; }
+
+  /* ---------- TOP STATE (pure state only) ---------- */
+  .hud{
+    position:fixed; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:14px 16px; pointer-events:none; z-index:5;
+  }
+  .hud-left{ display:flex; gap:8px; align-items:center; pointer-events:auto; flex:1 1 auto; min-width:0; }
+  .hud .icon-btn{ flex:none; }
+  .pill{ min-width:0; }
+  .pill span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+  .pill{
+    display:inline-flex; align-items:center; gap:7px;
+    background:#fff; border:1px solid var(--line); border-radius:999px;
+    padding:7px 12px; font-size:13px; font-weight:600; letter-spacing:.01em;
+    line-height:1; white-space:nowrap;
+  }
+  .pill .dot{ width:8px; height:8px; border-radius:50%; background:#c9c9c9; flex:none; }
+  .pill .dot.live{ background:#1db954; box-shadow:0 0 0 4px rgba(29,185,84,.15); }
+  .pill .dot.nuke{ background:var(--red); box-shadow:0 0 0 4px rgba(227,6,19,.14); }
+  .pill small{ color:var(--muted); font-weight:500; }
+  .icon-btn{
+    pointer-events:auto;
+    width:40px; height:40px; border-radius:50%;
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+    font-size:18px; font-weight:700; display:grid; place-items:center;
+  }
+  .icon-btn:focus-visible, .ctl-btn:focus-visible, .step-btn:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+
+  /* ---------- BOTTOM CONTROLS ---------- */
+  .controls{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:6;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center;
+    background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:16px; padding:10px 12px;
+    width:min(96vw, 860px);
+    box-shadow:0 8px 30px rgba(0,0,0,.06);
+  }
+  .ctl-group{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .ctl-label{ font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .stepper{ display:flex; align-items:center; gap:2px; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+  .step-btn{
+    width:38px; height:38px; border:0; background:#fff; font-size:20px; font-weight:700; line-height:1;
+    display:grid; place-items:center;
+  }
+  .step-btn:active{ background:#f2f2f2; }
+  .step-val{ min-width:34px; text-align:center; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .step-cap{ font-size:12px; color:var(--muted); font-weight:600; }
+  .divider{ width:1px; height:28px; background:var(--line); }
+  .ctl-btn{
+    border:1px solid var(--ink); background:var(--ink); color:#fff;
+    border-radius:999px; padding:9px 15px; font-size:13.5px; font-weight:700; line-height:1;
+    display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  }
+  .ctl-btn.ghost{ background:#fff; color:var(--ink); border-color:var(--line); }
+  .ctl-btn.warn{ background:#fff; color:var(--red); border-color:#f3c2c5; }
+  .ctl-btn[disabled]{ opacity:.45; cursor:default; }
+  .swatches{ display:flex; gap:5px; align-items:center; }
+  .sw{ width:14px; height:14px; border-radius:4px; }
+  .sw.r{ background:var(--red);} .sw.b{ background:var(--blue); border-radius:50%;} .sw.y{ background:var(--yellow); clip-path:polygon(50% 0,100% 100%,0 100%); border-radius:0;}
+
+  /* ---------- CAMERA PREVIEW ---------- */
+  #previewWrap{
+    position:fixed; right:14px; bottom:86px; z-index:6;
+    width:148px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#000;
+    display:none;
+  }
+  #previewWrap.on{ display:block; }
+  #preview{ width:100%; display:block; transform:scaleX(-1); }
+  #previewWrap span{
+    position:absolute; left:8px; bottom:6px; color:#fff; font-size:11px; font-weight:700;
+    text-shadow:0 1px 4px rgba(0,0,0,.6); letter-spacing:.04em;
+  }
+
+  /* ---------- HELP SHEET ---------- */
+  .sheet-backdrop{
+    position:fixed; inset:0; background:rgba(17,17,17,.38); z-index:20;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .sheet-backdrop.open{ display:flex; }
+  .sheet{
+    background:#fff; width:min(680px,100%); max-height:88vh; overflow:auto;
+    border-radius:20px 20px 0 0; padding:26px 26px 30px;
+  }
+  @media(min-width:700px){ .sheet-backdrop{ align-items:center; padding:20px;} .sheet{ border-radius:20px; } }
+  .sheet h2{ margin:0 0 4px; font-size:24px; letter-spacing:-.02em; }
+  .sheet .sub{ margin:0 0 20px; color:var(--muted); font-size:14.5px; line-height:1.5; }
+  .sheet h3{ margin:22px 0 8px; font-size:13px; letter-spacing:.07em; text-transform:uppercase; }
+  .sheet p, .sheet li{ font-size:15px; line-height:1.55; color:#262626; }
+  .sheet ul{ margin:0; padding-left:19px; }
+  .sheet li{ margin:5px 0; }
+  .kbd{
+    display:inline-block; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px;
+    padding:1px 7px; font-size:13px; font-weight:700; background:#fafafa;
+  }
+  .spec-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+  @media(max-width:520px){ .spec-grid{ grid-template-columns:1fr; } }
+  .spec{ border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .spec b{ display:block; font-size:20px; letter-spacing:-.01em; }
+  .spec span{ font-size:13px; color:var(--muted); line-height:1.4; display:block; margin-top:2px;}
+  .sheet .close-row{ display:flex; justify-content:flex-end; margin-top:22px; }
+
+  /* ---------- NUKE BANNER ---------- */
+  #nukeBanner{
+    position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:7;
+    display:none; align-items:center; gap:10px;
+    background:#111; color:#fff; border-radius:999px; padding:9px 10px 9px 16px;
+    font-size:13.5px; font-weight:600; white-space:nowrap; max-width:94vw;
+  }
+  #nukeBanner.on{ display:flex; }
+  #nukeBanner span{ overflow:hidden; text-overflow:ellipsis; }
+  #nukeBanner button{ flex:none; }
+  body.nuke #toast{ top:126px; }
+    border:0; background:#fff; color:#111; border-radius:999px; padding:7px 13px;
+    font-size:13px; font-weight:800;
+  }
+
+  #toast{
+    position:fixed; top:64px; left:50%; transform:translateX(-50%) translateY(-6px); z-index:8;
+    background:#111; color:#fff; font-size:13.5px; font-weight:600;
+    padding:10px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:.25s;
+    max-width:92vw; text-align:center;
+  }
+  #toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  video#cam{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+
+  @media(max-width:640px){
+    .hud{ padding:10px 10px; }
+    .pill{ font-size:12px; padding:6px 10px; }
+    .controls{ bottom:10px; gap:8px; padding:8px 10px; border-radius:14px; }
+    .ctl-label{ display:none; }
+    #previewWrap{ bottom:132px; width:112px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="wall" aria-label="Interactive wall simulation canvas"></canvas>
+<video id="cam" playsinline muted></video>
+
+<!-- Pure state only up top: mode, tracking, shape count -->
+<div class="hud">
+  <div class="hud-left">
+    <span class="pill"><span class="dot" id="modeDot"></span><span id="modeLabel">Demo mode</span></span>
+    <span class="pill" id="countPill">Shapes&nbsp;<b id="shapeCount">0</b><small>/ <span id="shapeCapLabel">7</span></small></span>
+  </div>
+  <button class="icon-btn" id="helpBtn" aria-label="How it works">?</button>
+</div>
+
+<div id="nukeBanner" role="status">
+  <span>Overload fallback — color field</span>
+  <button id="exitNukeBtn" type="button">Back to shapes</button>
+</div>
+<div id="toast" role="status"></div>
+
+<div id="previewWrap"><video id="preview" playsinline muted></video><span>CAMERA</span></div>
+
+<!-- Controls -->
+<div class="controls" role="group" aria-label="Wall controls">
+  <div class="ctl-group">
+    <span class="swatches" aria-hidden="true"><span class="sw r"></span><span class="sw b"></span><span class="sw y"></span></span>
+  </div>
+  <div class="ctl-group">
+    <span class="ctl-label" id="capLabel">Max shapes</span>
+    <div class="stepper" role="group" aria-labelledby="capLabel">
+      <button class="step-btn" id="capDown" type="button" aria-label="Decrease max shapes">−</button>
+      <span class="step-val" id="capVal">7</span>
+      <button class="step-btn" id="capUp" type="button" aria-label="Increase max shapes">+</button>
+    </div>
+  </div>
+  <div class="divider" aria-hidden="true"></div>
+  <div class="ctl-group">
+    <button class="ctl-btn" id="camBtn" type="button">Start camera</button>
+    <button class="ctl-btn ghost" id="addPersonBtn" type="button" title="Simulate a second person walking up">+ Person</button>
+    <button class="ctl-btn warn" id="nukeBtn" type="button">Simulate overload</button>
+  </div>
+</div>
+
+<!-- Help sheet: everything explanatory lives here, never on the wall -->
+<div class="sheet-backdrop" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet">
+    <h2 id="helpTitle">How the test rig works</h2>
+    <p class="sub">A one-person simulation of the redesigned wall, running on your Mac camera. Nothing is recorded or stored — pose is read live, in this tab only, which is the fix for the real wall freezing up on logged data.</p>
+
+    <h3>Move &amp; hit</h3>
+    <ul>
+      <li>Stand a few feet back so your whole body fits the frame. Your avatar mirrors you.</li>
+      <li>Swing into a shape to bat it. Shapes bounce off each other, the walls, and you.</li>
+      <li>Hit a shape <b>hard</b> and it bursts into confetti — and a fresh shape drops in to replace it.</li>
+      <li>No camera? Demo mode is running: the avatar's raised arm follows your pointer, so you can test everything with a mouse or trackpad.</li>
+    </ul>
+
+    <h3>Pick up — the tractor beam</h3>
+    <ul>
+      <li>Point one arm in a direction and <b>hold it steady for 2 seconds</b>. A ring around your hand fills up.</li>
+      <li>A translucent glowing cone fires from your hand. Any shape inside the cone gets pulled in.</li>
+      <li>The nearest shape locks onto your hand — carry it, then flick or lower your arm to let go.</li>
+      <li>Demo mode: hold your pointer still for 2 seconds to charge the beam.</li>
+    </ul>
+
+    <h3>Shape rules</h3>
+    <div class="spec-grid">
+      <div class="spec"><b>20 sec</b><span>An untouched shape fades out. Touching, batting, or beaming it resets its clock.</span></div>
+      <div class="spec"><b>5–7 sec</b><span>Opening drops are staggered by that much, so every shape runs on its own offset timer.</span></div>
+      <div class="spec"><b>≤ 5% wide</b><span>No shape is ever wider than 5% of the wall. Circles, triangles, squares, pentagons only — primary red, blue, yellow.</span></div>
+      <div class="spec"><b>7 max</b><span>Default cap, adjustable with the − / + stepper. Nothing accumulates, so there's nothing to freeze and nothing to reset.</span></div>
+    </div>
+
+    <h3>Overload fallback — ready for 2+ people</h3>
+    <p>The rig is capped at <b>1 tracked user</b>. The moment a second person is detected (try <b>+ Person</b>), or tracking is overwhelmed, the wall <b>nukes</b>: every shape and avatar disappears and each person's location becomes a soft radial color point instead.</p>
+    <ul>
+      <li>Color bleeds outward from where you stand.</li>
+      <li><b>Stand still</b> and your point grows darker and its bleed reaches farther. Keep moving and it stays light and small.</li>
+      <li>It's deliberately the cheapest thing the wall can render — a few gradients — so the fallback can't choke the way the main mode could.</li>
+    </ul>
+
+    <div class="close-row">
+      <button class="ctl-btn" id="helpClose" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   INTERACTIVE WALL — TEST RIG
+   1 tracked user (MediaPipe Pose) + demo fallback.
+   2+ people / overload  ->  NUKE into radial color-field mode.
+   No storage of any kind: all state is in-memory, per session.
+   ============================================================ */
+
+var canvas = document.getElementById('wall');
+var ctx = canvas.getContext('2d');
+var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+function resize(){
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------------- constants from the spec ---------------- */
+var SHAPE_LIFE_MS   = 20000;   // untouched shape disappears
+var DROP_GAP_MIN    = 5000, DROP_GAP_MAX = 7000; // staggered opening drops
+var MAX_SIZE_FRAC   = 0.05;    // shape width <= 5% of wall width
+var MIN_SIZE_FRAC   = 0.022;
+var BEAM_CHARGE_MS  = 2000;    // point & hold time
+var HARD_HIT_SPEED  = 620;     // px/s impact that bursts a shape
+var PRIMARIES = ['#e30613', '#0038d0', '#f5c400'];
+var NUKE_COLORS = ['#0038d0', '#e30613', '#f5c400', '#12a150'];
+
+/* ---------------- state ---------------- */
+var mode = 'shapes';           // 'shapes' | 'nuke'
+var tracking = 'demo';         // 'demo' | 'live' | 'searching'
+var shapeCap = 7;
+var shapes = [];
+var particles = [];
+var spawnQueue = [];           // timestamps for staggered drops
+var lastTime = performance.now();
+var frameCostAvg = 16;
+var overloadSince = 0;
+
+var mouse = { x: W*0.62, y: H*0.38, inside:false, lastMove: performance.now(), vx:0, vy:0, px:0, py:0 };
+var keys = {};
+
+/* ---------------- shapes ---------------- */
+var shapeSeq = 0;
+function makeShape(dropIn){
+  var frac = MIN_SIZE_FRAC + Math.random() * (MAX_SIZE_FRAC - MIN_SIZE_FRAC);
+  var r = (frac * W) / 2;
+  var sidesPick = [0,3,4,5][Math.floor(Math.random()*4)]; // 0 = circle
+  return {
+    id: ++shapeSeq,
+    x: r + 30 + Math.random() * Math.max(60, W - 2*r - 60),
+    y: dropIn ? -r - 6 : r + Math.random() * (H*0.4),
+    vx: (Math.random()-0.5) * 60,
+    vy: dropIn ? 40 + Math.random()*60 : 0,
+    r: r,
+    sides: sidesPick,
+    color: PRIMARIES[Math.floor(Math.random()*PRIMARIES.length)],
+    angle: Math.random() * Math.PI * 2,
+    va: (Math.random()-0.5) * 1.2,
+    born: performance.now(),
+    lastTouch: performance.now(),
+    held: false,
+    fading: 0
+  };
+}
+function scheduleInitialDrops(){
+  spawnQueue = [];
+  var t = performance.now();
+  for (var i=0;i<shapeCap;i++){
+    spawnQueue.push(t + i * (DROP_GAP_MIN + Math.random()*(DROP_GAP_MAX-DROP_GAP_MIN)));
+  }
+}
+function touchShape(s){ s.lastTouch = performance.now(); }
+
+function burst(s){
+  // minimalist confetti: small flat shards in the shape's color + primaries
+  for (var i=0;i<22;i++){
+    var a = Math.random()*Math.PI*2, sp = 60 + Math.random()*260;
+    particles.push({
+      x:s.x, y:s.y,
+      vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 60,
+      w: 3 + Math.random()*6, h: 2 + Math.random()*3,
+      rot: Math.random()*Math.PI, vr:(Math.random()-0.5)*10,
+      color: Math.random()<0.6 ? s.color : PRIMARIES[Math.floor(Math.random()*3)],
+      life: 1, decay: 0.7 + Math.random()*0.5
+    });
+  }
+}
+function removeShape(s, exploded){
+  if (exploded) burst(s);
+  shapes.splice(shapes.indexOf(s),1);
+  // replacement drops from the sky right away (once opening stagger is done)
+  if (mode==='shapes' && shapes.length + spawnQueue.length < shapeCap){
+    spawnQueue.push(performance.now() + 350);
+  }
+  updateCount();
+}
+
+/* ---------------- avatar ----------------
+   Avatar is a set of named points + bone segments.
+   Source: MediaPipe Pose when live, otherwise a demo figure
+   whose raised right arm follows the pointer.              */
+var BONES = [
+  ['neck','hipC'], ['neck','shL'], ['neck','shR'],
+  ['shL','elL'], ['elL','wrL'], ['shR','elR'], ['elR','wrR'],
+  ['hipC','hipL'], ['hipC','hipR'],
+  ['hipL','knL'], ['knL','anL'], ['hipR','knR'], ['knR','anR']
+];
+var avatar = null;        // {points:{name:{x,y,px,py,vx,vy}}, head:{x,y,r}}
+var prevAvatar = null;
+
+function demoAvatar(now){
+  var cx = W*0.5, ground = H*0.94;
+  var sway = Math.sin(now/900)*4;
+  var hipY = ground - H*0.30, neckY = hipY - H*0.20;
+  // right arm reaches toward the pointer; left arm hangs, slight swing
+  var wrR = { x: mouse.x, y: mouse.y };
+  var shR = { x: cx + W*0.055 + sway, y: neckY + 6 };
+  var elR = { x: (shR.x+wrR.x)/2 + 14, y: (shR.y+wrR.y)/2 + 18 };
+  var shL = { x: cx - W*0.055 + sway, y: neckY + 6 };
+  var wrL = { x: shL.x - 16 + Math.sin(now/700)*5, y: hipY + H*0.10 };
+  var elL = { x: (shL.x+wrL.x)/2 - 8, y: (shL.y+wrL.y)/2 };
+  var pts = {
+    neck:{x:cx+sway, y:neckY}, hipC:{x:cx+sway, y:hipY},
+    shL:shL, shR:shR, elL:elL, elR:elR, wrL:wrL, wrR:wrR,
+    hipL:{x:cx- W*0.035+sway, y:hipY}, hipR:{x:cx+W*0.035+sway, y:hipY},
+    knL:{x:cx-W*0.045, y:hipY + H*0.15}, knR:{x:cx+W*0.045, y:hipY + H*0.15},
+    anL:{x:cx-W*0.05, y:ground}, anR:{x:cx+W*0.05, y:ground}
+  };
+  return finishAvatar(pts, {x:cx+sway, y:neckY - H*0.055, r: Math.max(15, W*0.021)});
+}
+function finishAvatar(pts, head){
+  var out = { points:{}, head:head };
+  for (var k in pts){
+    var p = pts[k], prev = prevAvatar && prevAvatar.points[k];
+    out.points[k] = {
+      x:p.x, y:p.y,
+      vx: prev ? (p.x-prev.x) : 0,
+      vy: prev ? (p.y-prev.y) : 0
+    };
+  }
+  return out;
+}
+
+/* MediaPipe pose -> avatar points (mirrored, like facing a mirror wall) */
+var poseLandmarks = null, poseSeenAt = 0;
+function poseAvatar(){
+  var lm = poseLandmarks; if (!lm) return null;
+  function P(i){ return { x:(1-lm[i].x)*W, y:lm[i].y*H }; }
+  var shL=P(11), shR=P(12), hipL=P(23), hipR=P(24), nose=P(0);
+  var pts = {
+    neck:{x:(shL.x+shR.x)/2, y:(shL.y+shR.y)/2},
+    hipC:{x:(hipL.x+hipR.x)/2, y:(hipL.y+hipR.y)/2},
+    shL:shL, shR:shR, elL:P(13), elR:P(14), wrL:P(15), wrR:P(16),
+    hipL:hipL, hipR:hipR, knL:P(25), knR:P(26), anL:P(27), anR:P(28)
+  };
+  var headR = Math.max(13, Math.hypot(shL.x-shR.x, shL.y-shR.y)*0.34);
+  return finishAvatar(pts, {x:nose.x, y:nose.y, r:headR});
+}
+
+function drawAvatar(av){
+  if (!av) return;
+  var lw = Math.max(13, W*0.020);
+  ctx.strokeStyle = '#141414'; ctx.fillStyle = '#141414';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = lw;
+  for (var i=0;i<BONES.length;i++){
+    var a = av.points[BONES[i][0]], b = av.points[BONES[i][1]];
+    if (!a || !b) continue;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(av.head.x, av.head.y, av.head.r, 0, Math.PI*2); ctx.fill();
+}
+
+/* segment colliders for avatar <-> shape physics */
+function avatarSegments(av){
+  var segs = [];
+  for (var i=0;i<BONES.length;i++){
+    var a = av.points[BONES[i][0]], b = av.points[BONES[i][1]];
+    if (a && b) segs.push({a:a,b:b});
+  }
+  segs.push({a:av.head, b:av.head, head:true});
+  return segs;
+}
+function segPointDist(px,py,s){
+  var dx=s.b.x-s.a.x, dy=s.b.y-s.a.y;
+  var len2 = dx*dx+dy*dy || 1;
+  var t = Math.max(0, Math.min(1, ((px-s.a.x)*dx + (py-s.a.y)*dy)/len2 ));
+  var cx = s.a.x + dx*t, cy = s.a.y + dy*t;
+  return { d: Math.hypot(px-cx, py-cy), cx:cx, cy:cy,
+           vx:(s.a.vx||0)*(1-t)+(s.b.vx||0)*t, vy:(s.a.vy||0)*(1-t)+(s.b.vy||0)*t };
+}
+
+/* ---------------- tractor beam ----------------
+   Point an arm, hold direction steady 2s -> cone fires.
+   Shapes in the cone are pulled to the hand; nearest locks on. */
+var beam = {
+  side:null, charging:0, active:false, activeUntil:0,
+  lastAngle:null, steadySince:0, heldShape:null,
+  origin:{x:0,y:0}, angle:0
+};
+function updateBeam(now, dt){
+  if (!avatar || mode!=='shapes'){ beam.active=false; beam.charging=0; return; }
+  // choose the arm reaching farthest from the body's center (the pointing arm,
+  // not the one hanging at the side)
+  var cand = null;
+  var hipC = avatar.points.hipC;
+  ['L','R'].forEach(function(side){
+    var sh=avatar.points['sh'+side], el=avatar.points['el'+side], wr=avatar.points['wr'+side];
+    if (!sh||!el||!wr) return;
+    var ext = hipC ? Math.hypot(wr.x-hipC.x, wr.y-hipC.y) : Math.hypot(wr.x-sh.x, wr.y-sh.y);
+    var forearm = Math.hypot(wr.x-el.x, wr.y-el.y);
+    if (!cand || ext > cand.ext) cand = { side:side, sh:sh, el:el, wr:wr, ext:ext, forearm:forearm };
+  });
+  if (!cand) return;
+  var angle = Math.atan2(cand.wr.y - cand.el.y, cand.wr.x - cand.el.x);
+  var extended = cand.ext > Math.max(W*0.11, H*0.16); // arm actually reaching out, not hanging
+
+  if (beam.active){
+    beam.origin = {x:cand.wr.x, y:cand.wr.y}; beam.angle = angle; beam.side = cand.side;
+    if (!extended || now > beam.activeUntil){ releaseBeam(now); }
+    return;
+  }
+  if (!extended){ beam.charging=0; beam.steadySince=0; beam.lastAngle=null; return; }
+
+  if (beam.lastAngle===null || Math.abs(angDiff(angle, beam.lastAngle)) > 0.30){
+    beam.steadySince = now; beam.lastAngle = angle; beam.charging = 0;
+  } else {
+    beam.charging = Math.min(1, (now - beam.steadySince) / BEAM_CHARGE_MS);
+    beam.lastAngle = angle;
+    if (beam.charging >= 1){
+      beam.active = true; beam.activeUntil = now + 4000;
+      beam.origin = {x:cand.wr.x, y:cand.wr.y}; beam.angle = angle; beam.side = cand.side;
+      beam.charging = 0; beam.heldShape = null;
+    }
+  }
+  beam.origin = {x:cand.wr.x, y:cand.wr.y}; beam.angle = angle; beam.side = cand.side;
+}
+function angDiff(a,b){ var d=a-b; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; return d; }
+
+function beamContains(s){
+  var dx = s.x - beam.origin.x, dy = s.y - beam.origin.y;
+  var dist = Math.hypot(dx,dy);
+  if (dist > W*0.46) return false;
+  return Math.abs(angDiff(Math.atan2(dy,dx), beam.angle)) < 0.32;
+}
+function applyBeam(now, dt){
+  if (!beam.active) return;
+  var nearest=null, nd=1e9;
+  shapes.forEach(function(s){
+    if (!beamContains(s)) return;
+    touchShape(s);
+    var d = Math.hypot(s.x-beam.origin.x, s.y-beam.origin.y);
+    if (d < nd){ nd=d; nearest=s; }
+    // pull everything in the cone toward the hand
+    var pull = 900 * dt;
+    s.vx += ((beam.origin.x - s.x)/ (d||1)) * pull;
+    s.vy += ((beam.origin.y - s.y)/ (d||1)) * pull;
+    s.vx *= 0.92; s.vy *= 0.92;
+  });
+  if (nearest && nd < 64){
+    if (beam.heldShape && beam.heldShape !== nearest) beam.heldShape.held=false;
+    beam.heldShape = nearest; nearest.held = true;
+    nearest.x = beam.origin.x + Math.cos(beam.angle)*46;
+    nearest.y = beam.origin.y + Math.sin(beam.angle)*46;
+    nearest.vx = 0; nearest.vy = 0;
+    touchShape(nearest);
+  }
+}
+function releaseBeam(){
+  if (beam.heldShape){
+    var wr = beam.side && avatar ? avatar.points['wr'+beam.side] : null;
+    if (wr){ beam.heldShape.vx = wr.vx*22; beam.heldShape.vy = wr.vy*22; }
+    beam.heldShape.held = false; beam.heldShape = null;
+  }
+  beam.active = false;
+}
+function drawBeam(now){
+  if (!avatar) return;
+  var wr = beam.side && avatar.points['wr'+beam.side];
+  // charge ring around the pointing hand
+  if (!beam.active && beam.charging > 0.02 && wr){
+    ctx.beginPath();
+    ctx.arc(wr.x, wr.y, 24, -Math.PI/2, -Math.PI/2 + beam.charging*Math.PI*2);
+    ctx.strokeStyle = '#0038d0'; ctx.lineWidth = 4; ctx.lineCap='round'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(wr.x, wr.y, 24, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(0,56,208,.18)'; ctx.lineWidth = 4; ctx.stroke();
+  }
+  if (!beam.active) return;
+  var len = W*0.46, half = 0.32;
+  var flicker = 0.85 + Math.sin(now/55)*0.08;
+  var grad = ctx.createRadialGradient(beam.origin.x, beam.origin.y, 6, beam.origin.x, beam.origin.y, len);
+  grad.addColorStop(0,'rgba(0,56,208,0.30)');
+  grad.addColorStop(0.55,'rgba(0,56,208,0.13)');
+  grad.addColorStop(1,'rgba(0,56,208,0)');
+  ctx.save();
+  ctx.globalAlpha = flicker;
+  ctx.beginPath();
+  ctx.moveTo(beam.origin.x, beam.origin.y);
+  ctx.arc(beam.origin.x, beam.origin.y, len, beam.angle-half, beam.angle+half);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,56,208,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // held tether
+  if (beam.heldShape){
+    ctx.beginPath();
+    ctx.moveTo(beam.origin.x, beam.origin.y);
+    ctx.lineTo(beam.heldShape.x, beam.heldShape.y);
+    ctx.strokeStyle='rgba(0,56,208,.5)'; ctx.setLineDash([5,6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+/* ---------------- physics ---------------- */
+function stepShapes(now, dt){
+  var i, j, s;
+  // spawn staggered drops
+  for (i=spawnQueue.length-1;i>=0;i--){
+    if (now >= spawnQueue[i]){
+      spawnQueue.splice(i,1);
+      if (shapes.length < shapeCap){ shapes.push(makeShape(true)); updateCount(); }
+    }
+  }
+  var segs = avatar ? avatarSegments(avatar) : [];
+  var avatarR = Math.max(9, W*0.010);
+
+  for (i=0;i<shapes.length;i++){
+    s = shapes[i];
+    if (s.held) continue;
+    s.vy += 300 * dt; // gentle gravity so drops settle and bounce
+    s.vx *= 0.999; s.vy *= 0.999;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.angle += s.va * dt;
+
+    // walls + floor
+    if (s.x < s.r){ s.x = s.r; s.vx = Math.abs(s.vx)*0.82; }
+    if (s.x > W - s.r){ s.x = W - s.r; s.vx = -Math.abs(s.vx)*0.82; }
+    if (s.y < s.r){ s.y = s.r; s.vy = Math.abs(s.vy)*0.82; }
+    if (s.y > H - s.r){ s.y = H - s.r; s.vy = -Math.abs(s.vy)*0.72; s.vx *= 0.94; if (Math.abs(s.vy)<24) s.vy = 0; }
+
+    // avatar collisions (bat / explode)
+    for (j=0;j<segs.length;j++){
+      var hit = segPointDist(s.x, s.y, segs[j]);
+      var minD = s.r + (segs[j].head ? avatar.head.r*0.9 : avatarR);
+      if (hit.d < minD){
+        var nx = (s.x-hit.cx)/(hit.d||1), ny = (s.y-hit.cy)/(hit.d||1);
+        s.x = hit.cx + nx*minD; s.y = hit.cy + ny*minD;
+        // segment velocity is per-frame; convert to px/s (assume ~60fps sampling)
+        var svx = hit.vx*60, svy = hit.vy*60;
+        var relVx = s.vx - svx, relVy = s.vy - svy;
+        var impact = Math.hypot(relVx, relVy);
+        s.vx = svx*1.25 + nx*Math.abs(relVx)*0.6 + nx*60;
+        s.vy = svy*1.25 + ny*Math.abs(relVy)*0.6 + ny*60 - 40;
+        s.va += (Math.random()-0.5)*3;
+        touchShape(s);
+        if (impact > HARD_HIT_SPEED && Math.hypot(svx,svy) > 260){
+          removeShape(s, true);
+          break;
+        }
+      }
+    }
+    if (shapes.indexOf(s) === -1){ i--; continue; }
+
+    // 20s untouched -> fade & go
+    var age = now - s.lastTouch;
+    s.fading = age > SHAPE_LIFE_MS - 3000 ? Math.min(1,(age-(SHAPE_LIFE_MS-3000))/3000) : 0;
+    if (age > SHAPE_LIFE_MS){ removeShape(s, false); i--; }
+  }
+
+  // shape <-> shape collisions (circle approximation, elastic-ish)
+  for (i=0;i<shapes.length;i++) for (j=i+1;j<shapes.length;j++){
+    var a=shapes[i], b=shapes[j];
+    if (a.held || b.held) continue;
+    var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), min=a.r+b.r;
+    if (d>0 && d<min){
+      var nx2=dx/d, ny2=dy/d, overlap=(min-d)/2;
+      a.x-=nx2*overlap; a.y-=ny2*overlap; b.x+=nx2*overlap; b.y+=ny2*overlap;
+      var rvx=b.vx-a.vx, rvy=b.vy-a.vy, vn=rvx*nx2+rvy*ny2;
+      if (vn<0){
+        var imp = -vn*0.9;
+        a.vx-=imp*nx2; a.vy-=imp*ny2; b.vx+=imp*nx2; b.vy+=imp*ny2;
+        a.va += (Math.random()-0.5); b.va += (Math.random()-0.5);
+      }
+    }
+  }
+}
+
+function drawShape(s){
+  ctx.save();
+  ctx.translate(s.x, s.y); ctx.rotate(s.angle);
+  ctx.globalAlpha = 1 - s.fading*0.85;
+  ctx.fillStyle = s.color;
+  ctx.beginPath();
+  if (s.sides === 0){
+    ctx.arc(0,0,s.r,0,Math.PI*2);
+  } else {
+    for (var i=0;i<s.sides;i++){
+      var a = (i/s.sides)*Math.PI*2 - Math.PI/2;
+      var px = Math.cos(a)*s.r, py = Math.sin(a)*s.r;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.restore();
+}
+function drawParticles(dt){
+  for (var i=particles.length-1;i>=0;i--){
+    var p = particles[i];
+    p.vy += 500*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.rot += p.vr*dt; p.life -= p.decay*dt;
+    if (p.life<=0){ particles.splice(i,1); continue; }
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = Math.max(0,p.life); ctx.fillStyle = p.color;
+    ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- NUKE / color-field mode ----------------
+   Each person = one radial point. Stillness deepens color
+   and grows the bleed. Movement keeps it pale and small.  */
+var nukePoints = [];   // {x,y,px,py,color,still, radius, alpha, wanderT, tx, ty, simulated}
+function enterNuke(reason){
+  if (mode==='nuke') return;
+  mode = 'nuke';
+  releaseBeam();
+  shapes = []; particles = []; spawnQueue = [];
+  nukePoints = [];
+  var startX = avatar ? avatar.points.hipC.x : W/2;
+  var startY = avatar ? avatar.points.hipC.y : H/2;
+  nukePoints.push({ x:startX, y:startY, color:NUKE_COLORS[0], still:0, radius:60, simulated:false, tx:startX, ty:startY });
+  document.getElementById('nukeBanner').classList.add('on');
+  document.body.classList.add('nuke');
+  document.getElementById('modeDot').className = 'dot nuke';
+  document.getElementById('modeLabel').textContent = 'Color field — fallback';
+  document.getElementById('countPill').style.visibility = 'hidden';
+  toast(reason || 'Overload — switching to color field');
+  updateCount();
+}
+function addSimulatedPerson(){
+  var p = {
+    x: W*(0.2+Math.random()*0.6), y: H*(0.3+Math.random()*0.35),
+    color: NUKE_COLORS[nukePoints.length % NUKE_COLORS.length],
+    still:0, radius:50, simulated:true,
+    tx:0, ty:0, wanderT:0
+  };
+  p.tx = p.x; p.ty = p.y;
+  nukePoints.push(p);
+  return p;
+}
+function exitNuke(){
+  mode = 'shapes'; nukePoints = [];
+  document.getElementById('nukeBanner').classList.remove('on');
+  document.body.classList.remove('nuke');
+  document.getElementById('countPill').style.visibility = 'visible';
+  setTrackingLabel();
+  scheduleInitialDrops();
+  toast('Back to shapes — drops restarting');
+}
+function stepNuke(now, dt){
+  nukePoints.forEach(function(p, idx){
+    var nx = p.x, ny = p.y;
+    if (p.simulated){
+      p.wanderT -= dt;
+      if (p.wanderT <= 0){
+        // sometimes wander, sometimes settle (settling = darker, wider)
+        if (Math.random() < 0.55){ p.tx = W*0.15 + Math.random()*W*0.7; p.ty = H*0.25 + Math.random()*H*0.45; p.wanderT = 2.5 + Math.random()*2; }
+        else { p.tx = p.x; p.ty = p.y; p.wanderT = 4 + Math.random()*4; }
+      }
+      nx = p.x + (p.tx - p.x) * Math.min(1, dt*1.4);
+      ny = p.y + (p.ty - p.y) * Math.min(1, dt*1.4);
+    } else if (avatar){
+      nx = avatar.points.hipC.x; ny = avatar.points.hipC.y;
+    } else {
+      nx = mouse.x; ny = mouse.y;
+    }
+    var moved = Math.hypot(nx-p.x, ny-p.y);
+    p.x = nx; p.y = ny;
+    if (moved < 1.1) p.still = Math.min(26, p.still + dt);   // standing still builds up
+    else p.still = Math.max(0, p.still - dt*2.2);            // moving bleeds it off
+    var targetR = 60 + p.still * 16;
+    p.radius += (targetR - p.radius) * Math.min(1, dt*1.5);
+  });
+}
+function drawNuke(){
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+  // draw widest first so smaller/deeper points sit on top
+  var sorted = nukePoints.slice().sort(function(a,b){ return b.radius-a.radius; });
+  sorted.forEach(function(p){
+    var depth = Math.min(1, p.still/14);            // 0 pale -> 1 saturated
+    var alpha = 0.16 + depth*0.5;
+    var g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.radius);
+    g.addColorStop(0, hexA(p.color, alpha));
+    g.addColorStop(0.55, hexA(p.color, alpha*0.45));
+    g.addColorStop(1, hexA(p.color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.radius,0,Math.PI*2); ctx.fill();
+    // core point darkens with stillness
+    ctx.beginPath(); ctx.arc(p.x,p.y,10 + depth*7,0,Math.PI*2);
+    ctx.fillStyle = hexA(p.color, 0.5 + depth*0.5); ctx.fill();
+  });
+}
+function hexA(hex, a){
+  var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return 'rgba('+r+','+g+','+b+','+a.toFixed(3)+')';
+}
+
+/* ---------------- camera (MediaPipe Pose) ---------------- */
+var camStream = null, mpCamera = null, poseObj = null;
+function setTrackingLabel(){
+  var dot = document.getElementById('modeDot'), lab = document.getElementById('modeLabel');
+  if (mode==='nuke') return;
+  if (tracking==='live'){ dot.className='dot live'; lab.textContent='Camera live — 1 user'; }
+  else if (tracking==='searching'){ dot.className='dot'; lab.textContent='Camera on — step into frame'; }
+  else { dot.className='dot'; lab.textContent='Demo mode — pointer is your arm'; }
+}
+function startCamera(btn){
+  var video = document.getElementById('cam');
+  var preview = document.getElementById('preview');
+  if (typeof Pose === 'undefined' || typeof Camera === 'undefined'){
+    toast('Pose library failed to load — staying in demo mode'); return;
+  }
+  btn.disabled = true; btn.textContent = 'Starting…';
+  try{
+    poseObj = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
+    poseObj.setOptions({ modelComplexity:0, smoothLandmarks:true, minDetectionConfidence:0.5, minTrackingConfidence:0.5 });
+    poseObj.onResults(function(res){
+      if (res && res.poseLandmarks){ poseLandmarks = res.poseLandmarks; poseSeenAt = performance.now(); tracking='live'; }
+      else if (tracking==='live'){ tracking='searching'; }
+      setTrackingLabel();
+    });
+    mpCamera = new Camera(video, {
+      onFrame: function(){ return poseObj.send({ image: video }); },
+      width: 640, height: 480
+    });
+    mpCamera.start().then(function(){
+      tracking='searching'; setTrackingLabel();
+      btn.textContent = 'Camera on'; 
+      document.getElementById('previewWrap').classList.add('on');
+      if (video.srcObject){ preview.srcObject = video.srcObject; preview.play().catch(function(){}); }
+      toast('Camera live — stand back so your whole body fits');
+    }).catch(function(){
+      btn.disabled=false; btn.textContent='Start camera';
+      toast('Camera blocked — demo mode still works');
+    });
+  }catch(e){
+    btn.disabled=false; btn.textContent='Start camera';
+    toast('Camera unavailable — demo mode still works');
+  }
+}
+
+/* ---------------- main loop ---------------- */
+function frame(now){
+  var dt = Math.min(0.05, (now - lastTime)/1000 || 0.016);
+  lastTime = now;
+  frameCostAvg = frameCostAvg*0.95 + (dt*1000)*0.05;
+
+  // avatar source
+  prevAvatar = avatar;
+  if (tracking !== 'demo' && poseLandmarks && now - poseSeenAt < 2500) avatar = poseAvatar();
+  else avatar = demoAvatar(now);
+
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+
+  if (mode === 'nuke'){
+    stepNuke(now, dt);
+    drawNuke();
+  } else {
+    updateBeam(now, dt);
+    applyBeam(now, dt);
+    stepShapes(now, dt);
+    drawBeam(now);
+    for (var i=0;i<shapes.length;i++) drawShape(shapes[i]);
+    drawParticles(dt);
+    drawAvatar(avatar);
+    // charge ring drawn above avatar hand
+    drawBeamChargeOnly(now);
+
+    // overload watchdog: sustained heavy frames shed load into the fallback
+    if (frameCostAvg > 34){
+      if (!overloadSince) overloadSince = now;
+      else if (now - overloadSince > 3500) enterNuke('Wall overwhelmed — color field fallback');
+    } else overloadSince = 0;
+  }
+  requestAnimationFrame(frame);
+}
+function drawBeamChargeOnly(now){
+  if (!avatar || beam.active || beam.charging <= 0.02) return;
+  var wr = beam.side && avatar.points['wr'+beam.side];
+  if (!wr) return;
+  ctx.beginPath(); ctx.arc(wr.x, wr.y, 24, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(0,56,208,.18)'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(wr.x, wr.y, 24, -Math.PI/2, -Math.PI/2 + beam.charging*Math.PI*2);
+  ctx.strokeStyle = '#0038d0'; ctx.lineWidth = 4; ctx.lineCap='round'; ctx.stroke();
+}
+
+/* ---------------- UI wiring ---------------- */
+function updateCount(){
+  document.getElementById('shapeCount').textContent = shapes.length;
+  document.getElementById('shapeCapLabel').textContent = shapeCap;
+  document.getElementById('capVal').textContent = shapeCap;
+}
+var toastTimer=null;
+function toast(msg){
+  var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove('on'); }, 3400);
+}
+document.getElementById('capDown').addEventListener('click', function(){
+  if (shapeCap>1){ shapeCap--; 
+    while (shapes.length>shapeCap) removeShape(shapes[shapes.length-1], false);
+    spawnQueue = spawnQueue.slice(0, Math.max(0, shapeCap - shapes.length));
+    updateCount();
+  }
+});
+document.getElementById('capUp').addEventListener('click', function(){
+  if (shapeCap<20){ shapeCap++;
+    if (mode==='shapes' && shapes.length + spawnQueue.length < shapeCap)
+      spawnQueue.push(performance.now() + 600);
+    updateCount();
+  }
+});
+document.getElementById('camBtn').addEventListener('click', function(){ startCamera(this); });
+document.getElementById('nukeBtn').addEventListener('click', function(){
+  if (mode!=='nuke') enterNuke('Overload simulated — color field fallback');
+});
+document.getElementById('addPersonBtn').addEventListener('click', function(){
+  if (mode!=='nuke'){
+    enterNuke('Second person detected — 1-user cap reached');
+    addSimulatedPerson();
+  } else {
+    if (nukePoints.length < 4) { addSimulatedPerson(); toast('Person added — ' + nukePoints.length + ' color points (cap 4)'); }
+    else toast('Color field cap is 4 people');
+  }
+});
+document.getElementById('exitNukeBtn').addEventListener('click', exitNuke);
+
+var helpSheet = document.getElementById('helpSheet');
+document.getElementById('helpBtn').addEventListener('click', function(){ helpSheet.classList.add('open'); });
+document.getElementById('helpClose').addEventListener('click', function(){ helpSheet.classList.remove('open'); });
+helpSheet.addEventListener('click', function(e){ if (e.target===helpSheet) helpSheet.classList.remove('open'); });
+document.addEventListener('keydown', function(e){
+  if (e.key==='Escape') helpSheet.classList.remove('open');
+  if (e.key==='n' || e.key==='N'){ if (mode!=='nuke') enterNuke('Overload simulated — color field fallback'); }
+});
+
+window.addEventListener('pointermove', function(e){
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true; mouse.lastMove = performance.now();
+});
+window.addEventListener('pointerdown', function(e){ mouse.x=e.clientX; mouse.y=e.clientY; });
+
+/* ---------------- go ---------------- */
+scheduleInitialDrops();
+updateCount();
+setTrackingLabel();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
