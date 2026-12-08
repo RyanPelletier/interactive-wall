@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- interactive wall rig v88: PRISM RIFT — the prism clap no longer arms a screen-center crack: it opens a RIFT at the exact point where the hands met, a small localized CIRCLE of the same chromatic crystal mosaic (radius MG_PRISM_RIFT_R0 = 92px) with a bright chromatic rim. Putting BOTH HANDS INTO the rift (both wrists inside the circle — right after a clap they already are) and pulling them APART expands the rift radially from its center point: the radius ratchets out to the farther wrist and never shrinks back, and every free ball the growing disc covers dies in smoke, staggered by its distance from the center (held balls and allies stay protected as ever). The rift DISCHARGES — mosaic disc fades over 650ms, the 2.5s clap cooldown runs from the discharge — when it expands to cover the whole wall from its center (r reaches the farthest-corner distance), when the player lets go (both wrists back inside 55% of the radius after real growth), or when the wrists are lost mid-hold. Left un-grabbed for 5s it FIZZLES like the crack did: smoke rises off the rim, no kills, cooldown backdated to the arming clap. The v83 machinery (mgPrismCrackX, mgUpdatePrismCrack, mgPrismWaveD, mgTickPrismWave, drawMgPrismCrack, the SPREAD constants) is removed outright; state is mgPrism.rift {x, y, r, rMax, born, seed, held, grew, fadeAt, fizzleAt}. The clap read itself is untouched (v87: ARCHERY EXIT + BIGGER BOW — the bow grows (limb span 194 -> 256px, belly 60 -> 78, thicker limbs) and archery's exit is now deliberate: hold a HELD arrow down in the bottom-left or bottom-right corner (y past 80% of the wall, x inside the outer 15%) still for 2 seconds and the chrome melts BACK — the melt animation runs in reverse, bow and arrow pouring into shield and sword again, quiver fading out — leaving the chrome pair in hand. The old accidental exits are closed: while archery is up the chest zone is inert in mgUpdateHand (drawing an arrow back to the chest was the natural false trigger), the exit read runs before the nock read and suppresses nocking in a corner, and the exit only reads on a held (un-nocked) arrow, so a drawn shot can never time out into an exit — loose it or it stays nocked. A grey ring fills around the arrow hand during the corner hold (v86: ARCHERY in Magic — a weapon state grown out of the chrome set: with the chrome sword in one hand and the chrome shield in the other, smacking the blade into the disc throws sparks, and 3 smacks inside 5 seconds make the chrome MELT — each item's silhouette is sampled into a chain of points that flow (staggered, wobbling, dripping) from the old shape to the new one as fat overlapping liquid-chrome strokes — shield reforms into a BOW in the same hand, sword into an ARROW, and a quiver fades in on the player's back at an angle (drawn in drawMagic, behind the body; its mouth peeks over the arrow-side shoulder and is the reload touch target). The reformed arrow is the first shot: bring it within 66px of the bow to NOCK (nock distance recorded), pull the arrow hand back (draw = wrist distance past the nock distance + 30; counts at 120px), hold it steady (arrow wrist under 9px/frame) for 0.5s and it LOOSES along the draw-hand-through-bow line at 1950px/s, killing the first spike ball the tip or shaft touches (mgHitBall kind 'arrow'); touch the quiver mouth (82px) after a shot to draw the next arrow. Clash read: blade-segment-to-disc distance under 84px while the wrists close faster than 300px/s or the blade tip sweeps faster than 520px/s, with a separation reset (118px) so one smack counts once. Safety: while archery is up the held-weapon contact loop stands down for both hands (no sword slashes from a bow), the shield flick-throw is gated off, the chrome chest-dismiss ends archery with the pair, any form/shadow entry drops archery silently, and if the chrome pair ever stops matching (sword side / shield side) archery ends in white puffs; arrows already in flight finish their flight (v85: EDUCATION AVATAR — in Education mode the player's figure now draws BEHIND the prompt and the answer bubbles, in flat yellow (EDU_AVATAR_COLOR, #eab308), instead of last in near-black: Ryan's playtest found the body eclipsing the questions. The draw order in frame()'s education branch is now avatar first, scene over it; the dwell ring lives on the bubble so the point still reads. Education only — every other mode's avatar and draw order are untouched (v84: PRISM CAPTIVE PROTECTION — playtest bug: grabbed enemies kept DYING IN THE HANDS during the color-cycling captive phase. Root cause: b.prismHeld was only ever a caller-side convention — the kill paths built for prism (shockwave, ally targeting, encase/tractor selection) checked it, but mgHitBall / mgDestroyBall themselves never did, and several pre-prism kill paths still run every prism frame without checking. The lethal one: updateMagic's held-weapon contact loop (mystic sword / chrome sword slash, wrist within r+100 / r+90 at >7px/frame wrist motion) — the captive rides pinned at the hands midpoint, permanently inside that radius of BOTH wrists, and hand weapon state survives form changes (mgExitForm never clears swordUntil / chrome; the chrome sword never even expires), so a lingering sword killed the captive the moment the hands moved. Also unguarded: projectiles, shield throws, flung/slam rocks, mgBeamHit callers, the lightning arc, staff vines and vine arrivals, and the mgDamage health-zero field clear (which bypassed even mgDestroyBall, assigning mgBots = []). FIX: the protection now lives at the choke points — mgHitBall returns early on a prismHeld ball (no kill, no freeze, no shatter), mgDestroyBall likewise for its direct callers, and the health-zero field clear now clears AROUND prism's held balls (captive / tractor target / working encase stay in mgBots, still held). The encase implode is unaffected (mgTickPrismShots clears prismHeld itself before its kill), the throw conversion is untouched (it splices directly), and no grab feel or timings changed — protection only (v83: PRISM CLAP REWORKED into a two-stage attack — the clap (v79's Hulk convergence read, unchanged) no longer fires its shockwave directly: it ARMS a CRACK, a jagged vertical fissure of chromatic crystal mosaic down the screen's center (the v79 ripple's tile rendering, clustered along a seeded wandering line, wider around the middle, with a glowing chromatic core) that pulses while it waits; throwing both ARMS APART (wrist span past 2.1 shoulder-widths and still opening faster than 250 px/s, or past 3.2 shoulder-widths outright; each wrist on its own side) looses twin mosaic SHOCKWAVE fronts from the crack to both edges over 1s, killing every free ball as a front reaches it (distance now measured horizontally from the center line), then the sheet fades back to white over 650ms; the 2.5s cooldown now runs from the RELEASE. Left unreleased for 5s the crack FIZZLES — smoke puffs rise off the fissure line as the mosaic dissolves over 900ms, no wave, no kills, and the cooldown is backdated to the arming clap so a fizzle never locks the player out. The v79 radial ripple (mgPrism.ripple / mgPrismRippleR / mgTickPrismRipple / drawMgPrismRipple) is removed outright; captive/ally safety and behind-the-scene drawing are as before (v82: PRISM POINT ATTACK re-gated — the crystal encase now fires only with ONE HAND ON THE HEAD while the OTHER hand points (the head hand read with magnetoPose's per-wrist helmet-grip geometry, lifted into mgWristAtHead); a bare one-hand point no longer fires it, so it can't be confused with the two-handed tractor grab. The encase itself (crystal ball, soft yellow head beam, 1s chromatic pulse, implode), the grab, the captive throw, the clap and both 3s exits are untouched (v81: DUEL DEATH — a Star Wars duel's round loser now fades into smoke: winDuelRound starts a ~1.2s dissolution that sheds dark, faintly side-tinted smoke puffs along the loser's skeleton while body, trim, saber and pips fade with it; the effect state lives outside duelRound, so the round reset lands on schedule and the loser fades back in over it while the last smoke thins (v80: TWO-PLAYER STAR WARS DUELS enabled for real — the duel's two-person camera pass (MoveNet MultiPose) could never run: stepDuelCam gated every call on camStream, a variable that was declared beside mpCamera but never assigned anywhere (the MediaPipe Camera util owns the stream through video.srcObject), so the pass never produced a single estimate, the camera's second person could never become player 2, and a live-camera duel waited for player 2 forever (only a phone could fill the Sith slot). camStream is now assigned in startCamera when the camera starts, and stepDuelCam also adopts video.srcObject directly as a fallback. Everything else about the duel — per-player sabers, clash/hit geometry, lightning, the overload stand-down — was already in place and is unchanged (v79: prism gains a CLAP attack (both wrists meeting fast in front of the body — the Hulk clap's convergence read — fires a ripple from the clap point: the wall behind the wavefront turns to a mosaic of chromatic crystal tiles, every free ball the wavefront reaches dies in smoke, then the mosaic fades back to white; ~2.5s cooldown; a held captive and the allies are untouched); the prism entry's sunlight drain now also FLOWS — motes of light stream out of the solar body up into the growing crystal along a soft beam for the whole 2s growth; the idle summoned crystal is pale grey glass now and fills with sunlight as it grows; and the SOLAR BODY is rebuilt as a smooth fluid volume (the purple fluid body's metaball threshold-contour construction in solar golds — no per-bone segments, no hard lines), with the v78 drain remapped onto it (v78: prism entry slowed (the above-head crystal growth is now a 2s swell, and while it grows the solar body drains to white into the crystal) and prism exit conversion corrected — during the 3s exit holds the pieces stay crystal and only their tint changes, one piece at a time, as if the crystal fills with the destination's color (faint sunlight orange toward solar, black glass toward standard), instead of being redrawn in another renderer's look (v77: prism exits reworked — both exits now need a 3-second hold (both-hands-raised back to solar, one-handed chest exit to standard), and during the hold the crystal avatar converts piece by piece with a blip per swap (yellow light shapes toward solar, black glass toward standard), cancelling cleanly on early release (v76: Education dashboard cleaned up — while Education is active the other mode buttons (Shapes, Marvel, Star Wars, Magic) and the Phone player / + Person / Simulate overload buttons hide and restore on exit (Marvel/Star Wars restore still respects Store Build), and the Education button toggles back to Shapes (v75: prism activation reworked — T-pose summons a crystal above the head, both hands on head transform; rig-first build, the Arcana store build is unchanged) -->
+<!-- interactive wall rig v89: DEPTH MODE + WEB SWING (phase 1, locomotion core) — a new top-level mode family on Three.js (CDN r128): the scene renders on its own full-screen canvas over the wall canvas and the frame loop hands Depth the whole frame. First Depth game, WEB SWING: third-person web-slinging through an endless pooled city (buildings, lamp posts, cranes, cars) with a generic 3D stick figure puppeteered by the same pose tracking — arms mirror the player's (mirror-corrected for the over-shoulder view), an attached web re-aims its arm at the anchor, legs scissor when running. Controls per Ryan's spec: NO cursor — point at an anchor (crane jib, lamp head, rooftop edge) and the nearest to the aim line auto-targets with a progress ring around the object; 0.75s dwell fires that hand's web (one per hand, rope physics, auto-detach on the upswing, 6s failsafe). YANK (web-arm wrist snapping down past 620px/s) boosts + releases early. Levels are emergent and shown in the HUD: STREET (arm-pumped running, dodge/jump cars — a failed jump into one crashes), LOW (lamp swings), MID (glide band), HIGH (crane swings), ROOF (rooftop running; pump to run, stop to stand, both-arms-up jumps, edge jumps GAINER with a full backflip, rooftop obstacles crash). Both hands on chest 1s airborne deploys the web GLIDER (barely sinks, gains speed, translucent membrane between hands and hips); hands off chest / landing / web attach ends it. Building faces crash; crash ends the run, both hands raised 0.8s restarts. Store Build does not hide Depth (it is original, store-safe content). Phase 2 (later): goons + bullets that can be webbed, the Spider-Man web cone (earmarked for drones), and the chest-menu webshooter (taser / multishot / invisibility / inferno) with holographic options floating on the activating hand's side. Feel numbers are first guesses for Ryan's playtest (v88: PRISM RIFT — the prism clap no longer arms a screen-center crack: it opens a RIFT at the exact point where the hands met, a small localized CIRCLE of the same chromatic crystal mosaic (radius MG_PRISM_RIFT_R0 = 92px) with a bright chromatic rim. Putting BOTH HANDS INTO the rift (both wrists inside the circle — right after a clap they already are) and pulling them APART expands the rift radially from its center point: the radius ratchets out to the farther wrist and never shrinks back, and every free ball the growing disc covers dies in smoke, staggered by its distance from the center (held balls and allies stay protected as ever). The rift DISCHARGES — mosaic disc fades over 650ms, the 2.5s clap cooldown runs from the discharge — when it expands to cover the whole wall from its center (r reaches the farthest-corner distance), when the player lets go (both wrists back inside 55% of the radius after real growth), or when the wrists are lost mid-hold. Left un-grabbed for 5s it FIZZLES like the crack did: smoke rises off the rim, no kills, cooldown backdated to the arming clap. The v83 machinery (mgPrismCrackX, mgUpdatePrismCrack, mgPrismWaveD, mgTickPrismWave, drawMgPrismCrack, the SPREAD constants) is removed outright; state is mgPrism.rift {x, y, r, rMax, born, seed, held, grew, fadeAt, fizzleAt}. The clap read itself is untouched (v87: ARCHERY EXIT + BIGGER BOW — the bow grows (limb span 194 -> 256px, belly 60 -> 78, thicker limbs) and archery's exit is now deliberate: hold a HELD arrow down in the bottom-left or bottom-right corner (y past 80% of the wall, x inside the outer 15%) still for 2 seconds and the chrome melts BACK — the melt animation runs in reverse, bow and arrow pouring into shield and sword again, quiver fading out — leaving the chrome pair in hand. The old accidental exits are closed: while archery is up the chest zone is inert in mgUpdateHand (drawing an arrow back to the chest was the natural false trigger), the exit read runs before the nock read and suppresses nocking in a corner, and the exit only reads on a held (un-nocked) arrow, so a drawn shot can never time out into an exit — loose it or it stays nocked. A grey ring fills around the arrow hand during the corner hold (v86: ARCHERY in Magic — a weapon state grown out of the chrome set: with the chrome sword in one hand and the chrome shield in the other, smacking the blade into the disc throws sparks, and 3 smacks inside 5 seconds make the chrome MELT — each item's silhouette is sampled into a chain of points that flow (staggered, wobbling, dripping) from the old shape to the new one as fat overlapping liquid-chrome strokes — shield reforms into a BOW in the same hand, sword into an ARROW, and a quiver fades in on the player's back at an angle (drawn in drawMagic, behind the body; its mouth peeks over the arrow-side shoulder and is the reload touch target). The reformed arrow is the first shot: bring it within 66px of the bow to NOCK (nock distance recorded), pull the arrow hand back (draw = wrist distance past the nock distance + 30; counts at 120px), hold it steady (arrow wrist under 9px/frame) for 0.5s and it LOOSES along the draw-hand-through-bow line at 1950px/s, killing the first spike ball the tip or shaft touches (mgHitBall kind 'arrow'); touch the quiver mouth (82px) after a shot to draw the next arrow. Clash read: blade-segment-to-disc distance under 84px while the wrists close faster than 300px/s or the blade tip sweeps faster than 520px/s, with a separation reset (118px) so one smack counts once. Safety: while archery is up the held-weapon contact loop stands down for both hands (no sword slashes from a bow), the shield flick-throw is gated off, the chrome chest-dismiss ends archery with the pair, any form/shadow entry drops archery silently, and if the chrome pair ever stops matching (sword side / shield side) archery ends in white puffs; arrows already in flight finish their flight (v85: EDUCATION AVATAR — in Education mode the player's figure now draws BEHIND the prompt and the answer bubbles, in flat yellow (EDU_AVATAR_COLOR, #eab308), instead of last in near-black: Ryan's playtest found the body eclipsing the questions. The draw order in frame()'s education branch is now avatar first, scene over it; the dwell ring lives on the bubble so the point still reads. Education only — every other mode's avatar and draw order are untouched (v84: PRISM CAPTIVE PROTECTION — playtest bug: grabbed enemies kept DYING IN THE HANDS during the color-cycling captive phase. Root cause: b.prismHeld was only ever a caller-side convention — the kill paths built for prism (shockwave, ally targeting, encase/tractor selection) checked it, but mgHitBall / mgDestroyBall themselves never did, and several pre-prism kill paths still run every prism frame without checking. The lethal one: updateMagic's held-weapon contact loop (mystic sword / chrome sword slash, wrist within r+100 / r+90 at >7px/frame wrist motion) — the captive rides pinned at the hands midpoint, permanently inside that radius of BOTH wrists, and hand weapon state survives form changes (mgExitForm never clears swordUntil / chrome; the chrome sword never even expires), so a lingering sword killed the captive the moment the hands moved. Also unguarded: projectiles, shield throws, flung/slam rocks, mgBeamHit callers, the lightning arc, staff vines and vine arrivals, and the mgDamage health-zero field clear (which bypassed even mgDestroyBall, assigning mgBots = []). FIX: the protection now lives at the choke points — mgHitBall returns early on a prismHeld ball (no kill, no freeze, no shatter), mgDestroyBall likewise for its direct callers, and the health-zero field clear now clears AROUND prism's held balls (captive / tractor target / working encase stay in mgBots, still held). The encase implode is unaffected (mgTickPrismShots clears prismHeld itself before its kill), the throw conversion is untouched (it splices directly), and no grab feel or timings changed — protection only (v83: PRISM CLAP REWORKED into a two-stage attack — the clap (v79's Hulk convergence read, unchanged) no longer fires its shockwave directly: it ARMS a CRACK, a jagged vertical fissure of chromatic crystal mosaic down the screen's center (the v79 ripple's tile rendering, clustered along a seeded wandering line, wider around the middle, with a glowing chromatic core) that pulses while it waits; throwing both ARMS APART (wrist span past 2.1 shoulder-widths and still opening faster than 250 px/s, or past 3.2 shoulder-widths outright; each wrist on its own side) looses twin mosaic SHOCKWAVE fronts from the crack to both edges over 1s, killing every free ball as a front reaches it (distance now measured horizontally from the center line), then the sheet fades back to white over 650ms; the 2.5s cooldown now runs from the RELEASE. Left unreleased for 5s the crack FIZZLES — smoke puffs rise off the fissure line as the mosaic dissolves over 900ms, no wave, no kills, and the cooldown is backdated to the arming clap so a fizzle never locks the player out. The v79 radial ripple (mgPrism.ripple / mgPrismRippleR / mgTickPrismRipple / drawMgPrismRipple) is removed outright; captive/ally safety and behind-the-scene drawing are as before (v82: PRISM POINT ATTACK re-gated — the crystal encase now fires only with ONE HAND ON THE HEAD while the OTHER hand points (the head hand read with magnetoPose's per-wrist helmet-grip geometry, lifted into mgWristAtHead); a bare one-hand point no longer fires it, so it can't be confused with the two-handed tractor grab. The encase itself (crystal ball, soft yellow head beam, 1s chromatic pulse, implode), the grab, the captive throw, the clap and both 3s exits are untouched (v81: DUEL DEATH — a Star Wars duel's round loser now fades into smoke: winDuelRound starts a ~1.2s dissolution that sheds dark, faintly side-tinted smoke puffs along the loser's skeleton while body, trim, saber and pips fade with it; the effect state lives outside duelRound, so the round reset lands on schedule and the loser fades back in over it while the last smoke thins (v80: TWO-PLAYER STAR WARS DUELS enabled for real — the duel's two-person camera pass (MoveNet MultiPose) could never run: stepDuelCam gated every call on camStream, a variable that was declared beside mpCamera but never assigned anywhere (the MediaPipe Camera util owns the stream through video.srcObject), so the pass never produced a single estimate, the camera's second person could never become player 2, and a live-camera duel waited for player 2 forever (only a phone could fill the Sith slot). camStream is now assigned in startCamera when the camera starts, and stepDuelCam also adopts video.srcObject directly as a fallback. Everything else about the duel — per-player sabers, clash/hit geometry, lightning, the overload stand-down — was already in place and is unchanged (v79: prism gains a CLAP attack (both wrists meeting fast in front of the body — the Hulk clap's convergence read — fires a ripple from the clap point: the wall behind the wavefront turns to a mosaic of chromatic crystal tiles, every free ball the wavefront reaches dies in smoke, then the mosaic fades back to white; ~2.5s cooldown; a held captive and the allies are untouched); the prism entry's sunlight drain now also FLOWS — motes of light stream out of the solar body up into the growing crystal along a soft beam for the whole 2s growth; the idle summoned crystal is pale grey glass now and fills with sunlight as it grows; and the SOLAR BODY is rebuilt as a smooth fluid volume (the purple fluid body's metaball threshold-contour construction in solar golds — no per-bone segments, no hard lines), with the v78 drain remapped onto it (v78: prism entry slowed (the above-head crystal growth is now a 2s swell, and while it grows the solar body drains to white into the crystal) and prism exit conversion corrected — during the 3s exit holds the pieces stay crystal and only their tint changes, one piece at a time, as if the crystal fills with the destination's color (faint sunlight orange toward solar, black glass toward standard), instead of being redrawn in another renderer's look (v77: prism exits reworked — both exits now need a 3-second hold (both-hands-raised back to solar, one-handed chest exit to standard), and during the hold the crystal avatar converts piece by piece with a blip per swap (yellow light shapes toward solar, black glass toward standard), cancelling cleanly on early release (v76: Education dashboard cleaned up — while Education is active the other mode buttons (Shapes, Marvel, Star Wars, Magic) and the Phone player / + Person / Simulate overload buttons hide and restore on exit (Marvel/Star Wars restore still respects Store Build), and the Education button toggles back to Shapes (v75: prism activation reworked — T-pose summons a crystal above the head, both hands on head transform; rig-first build, the Arcana store build is unchanged) -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -12,6 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <style>
   :root{
     --ink:#111111;
@@ -37,6 +38,12 @@
 
   /* ---------- WALL ---------- */
   #wall{ position:fixed; inset:0; width:100%; height:100%; display:block; background:#fff; touch-action:none; }
+  #depthCanvas{ position:fixed; inset:0; width:100%; height:100%; display:block; z-index:1; }
+  #depthHud{ position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:6;
+    font:700 15px/1.3 system-ui,sans-serif; color:#fff; text-shadow:0 1px 5px rgba(10,20,40,.55);
+    text-align:center; pointer-events:none; letter-spacing:.03em; }
+  #depthHud .lvl{ opacity:.85; font-weight:600; margin-left:10px; }
+  #depthCrash{ margin-top:8px; font-size:14px; font-weight:600; opacity:.92; }
 
   /* ---------- TOP STATE (pure state only) ---------- */
   .hud{
@@ -239,6 +246,7 @@
 <body>
 
 <canvas id="wall" aria-label="Interactive wall simulation canvas"></canvas>
+  <div id="depthHud" style="display:none"><span id="depthDist">0 m</span><span class="lvl" id="depthLevel">HIGH</span><div id="depthCrash" style="display:none">Crash — raise both hands to swing again</div></div>
 <video id="cam" playsinline muted></video>
 
 <!-- Pure state only up top: mode, tracking, shape count -->
@@ -277,6 +285,7 @@
       <button class="mode-btn" id="themeStarWarsBtn" type="button">Star Wars</button>
       <button class="mode-btn" id="themeMagicBtn" type="button">Magic</button>
       <button class="mode-btn" id="themeEduBtn" type="button">Education</button>
+      <button class="mode-btn" id="themeDepthBtn" type="button">Depth</button>
     </div>
   </div>
   <div class="divider" id="eduDiv" style="display:none"></div>
@@ -516,7 +525,18 @@
       <li>It's deliberately the cheapest thing the wall can render — a few gradients — so the fallback can't choke the way the main mode could.</li>
     </ul>
 
-    <div class="close-row">
+    <div id="helpDepthSection">
+    <h3>Depth — Web Swing (3D)</h3>
+    <ul>
+      <li><b>Point</b> at a crane, lamp post or rooftop edge — the closest one to your aim locks on with a <b>ring that fills in ~0.75 sec</b>, then your web fires and you swing. Webs let go on their own as you swing up and out.</li>
+      <li><b>Yank</b> the web arm down hard mid-swing to boost and release early.</li>
+      <li><b>Both hands on your chest for 1 sec</b> in the air opens the web glider: you sink slowly and speed up. Hands off your chest ends it.</li>
+      <li><b>On a roof or the street:</b> pump both arms to run, stop to stand still. <b>Swing both arms up</b> to jump — at a roof edge you will gainer off it. Dodge the cars and rooftop blocks: hitting one ends the run.</li>
+      <li><b>Levels</b> follow your height: street running, low lamp-post swings, the mid glide band, high crane swings, roof running.</li>
+      <li>Crashed? <b>Raise both hands</b> and hold to start again.</li>
+    </ul>
+  </div>
+  <div class="close-row">
       <button class="ctl-btn" id="helpClose" type="button">Got it</button>
     </div>
   </div>
@@ -2525,6 +2545,7 @@ function enterNuke(reason){
   resetRings();
   resetStarWars();
   resetMagic();
+  if (t !== 'depth') depthExit();   // v89: the 3D canvas + HUD only live in Depth
   duo.since = 0; duo.until = 0; duoHold = false;
   nukePoints = [];
   var startX = lastKnownHip ? lastKnownHip.x : (avatar ? avatar.points.hipC.x : W/2);
@@ -2821,7 +2842,7 @@ function hexA(hex, a){
    shield = within the head radius (closer zone wins chest/head
    overlaps); web = hand low and close at the side, below the hip and
    within the torso's width — extended up/down aims never enter them. */
-var theme = 'shapes';            // 'shapes' | 'marvel' | 'starwars' | 'magic' | 'education' (v74 port; nuke fallback overrides all)
+var theme = 'shapes';            // 'shapes' | 'marvel' | 'starwars' | 'magic' | 'education' | 'depth' (v89; nuke fallback overrides all)
 var bots = [], projectiles = [], bolts = [], clawCuts = [], shieldThrows = [], shockwaves = [], strangeThrows = [], hammerThrows = [];
 var hexes = { L: null, R: null };   // Wanda: the bot each hand currently has hexed, {bot, since} | null
 var wandaPrevSep = null;            // Wanda tear-apart: last frame's wrist separation while double-grabbing
@@ -15595,6 +15616,763 @@ function startCamera(btn){
   }
 }
 
+/* ============================================================
+   DEPTH MODE (v89) — a family of 3D games built on Three.js,
+   played with the same camera pose tracking as the 2D wall.
+   The scene renders on its own full-screen canvas
+   (#depthCanvas, created on first entry) layered over the wall
+   canvas; while theme === 'depth' the frame loop hands the
+   whole frame to updateDepth and the 2D scene stands down.
+   Games live here one per section. First game: WEB SWING.
+
+   ------------------------------------------------------------
+   WEB SWING (v89, phase 1 — locomotion core; goons, bullets
+   and the webshooter menu are phase 2, the Spider-Man web cone
+   comes with them and is earmarked for drone enemies later) —
+   third person: a generic 3D stick figure swings away from
+   the camera through an endless city, and the player's tracked
+   body drives it. Ryan's control spec:
+   - POINT at an anchor (crane jib, lamp post head, building
+     top edge) — no cursor: the anchor nearest the pointing
+     arm's line AUTO-TARGETS and a progress ring fills around
+     the OBJECT for DP_DWELL (0.75s), then that hand's web
+     fires and the swing is physics (pendulum on a rope that
+     only pulls). One web per hand.
+   - Webs AUTO-DETACH on the upswing (past the bottom of the
+     arc and rising) — the launch is the detach.
+   - YANK the web arm down fast while attached = boost +
+     early release.
+   - LEVELS are emergent, tracked from height and footing:
+     STREET (running the street, dodging / jumping cars),
+     LOW (lamp-post swings), MID (the glide band — no anchors,
+     extra room), HIGH (crane swings), ROOF (rooftop running).
+   - ROOF / STREET running is arm-pumped: pump both arms to
+     run, stop pumping and the figure stops (standing is
+     safe). BOTH ARMS SWING UP = jump; a jump at a roof's edge
+     GAINS — a forward backflip off the roof; a mid-roof jump
+     just hops forward. Rooftop obstacles and cars punish a
+     failed jump: CRASHING (into an obstacle, a car, or a
+     building face) ends the run — getting shot joins it in
+     phase 2. Hands raised and held restarts.
+   - BOTH HANDS ON CHEST for 1s (airborne) = WEB GLIDER:
+     sink nearly stops, speed builds; hands off the chest,
+     a landing, or a web attach ends it.
+   Feel numbers are first guesses (cruise, gravity, pump and
+   yank thresholds) — Ryan tunes them by playtest, as ever.
+   ============================================================ */
+var DP_DWELL = 0.75;        // Ryan's spec: seconds of aim on a target before the web fires
+var DP_GRAV = 24;           // gravity (units/s^2)
+var DP_CRUISE = 13;         // the air never stalls below this forward speed
+var DP_MAXFALL = -34;       // terminal forward speed (units/s, forward is -z)
+var DP_YANK_V = 620;        // web-arm wrist downward speed (px/s) that reads as a yank
+var DP_JUMP_V = 540;        // both-wrists upward speed (px/s) that reads as a jump
+var DP_CHEST_MS = 1000;     // both hands on chest this long deploys the glider
+var DP_AIM_PX = 115;        // auto-target: an anchor this close (px) to the aim line can lock
+var D3 = null;              // the whole Depth state, built lazily by depthInit()
+
+function depthInit(){
+  var cv = document.createElement('canvas');
+  cv.id = 'depthCanvas';
+  document.body.appendChild(cv);
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xa9c9e2);
+  scene.fog = new THREE.Fog(0xa9c9e2, 55, 235);
+  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
+  scene.add(new THREE.HemisphereLight(0xd8ecff, 0x55503f, 0.95));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.5);
+  sun.position.set(30, 70, 25);
+  scene.add(sun);
+
+  var D = { renderer: renderer, scene: scene, camera: camera, cv: cv,
+            segs: [], cranes: [], cars: [], segPitch: 20, segCount: 14,
+            p: null, tmpV: new THREE.Vector3(), tmpV2: new THREE.Vector3(),
+            anchors: [], ring: null, ringProg: null, ringKey: '', ringP: -1,
+            webs: { L: null, R: null }, webLines: {}, fig: null, figParts: {},
+            ground: null, startedAt: 0 };
+  D3 = D;
+
+  // ---- ground: one long street slab that follows the player ----
+  var ground = new THREE.Mesh(new THREE.BoxGeometry(64, 0.2, 520),
+    new THREE.MeshLambertMaterial({ color: 0x494f57 }));
+  ground.position.y = -0.1;
+  scene.add(ground); D.ground = ground;
+
+  // ---- city segments (pooled, recycled) ----
+  var palette = [0x8fa3b8, 0xa9b7c3, 0x7e90a4, 0xb7a78d, 0x94aa9c, 0xc2b49a, 0x9db2c6, 0xb08d7a];
+  for (var i = 0; i < D.segCount; i++){
+    var g = new THREE.Group();
+    var seg = { g: g, hL: 20, hR: 24, obsL: null, obsR: null, lampSide: 0, zC: -i * D.segPitch };
+    function mkBuilding(side){
+      var m = new THREE.Mesh(new THREE.BoxGeometry(12.5, 1, 18.6),
+        new THREE.MeshLambertMaterial({ color: 0x8fa3b8 }));
+      m.position.x = side * 13.9;
+      g.add(m);
+      return m;
+    }
+    seg.bL = mkBuilding(-1); seg.bR = mkBuilding(1);
+    // sidewalk + street dashes
+    var walk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 19.4),
+      new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }));
+    walk.position.set(-6.9, 0.02, 0); g.add(walk);
+    var walk2 = walk.clone(); walk2.position.x = 6.9; g.add(walk2);
+    var dash = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 5.5),
+      new THREE.MeshBasicMaterial({ color: 0xd8dde2 }));
+    dash.position.set(0, 0.02, 0); g.add(dash);
+    // lamp post (one per segment, alternating sides)
+    var lamp = new THREE.Group();
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 8.4, 6),
+      new THREE.MeshLambertMaterial({ color: 0x2c3138 }));
+    pole.position.y = 4.2; lamp.add(pole);
+    var lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+    lampHead.position.y = 8.55; lamp.add(lampHead);
+    g.add(lamp); seg.lamp = lamp;
+    // rooftop obstacle (vent / water tower block), at most one per side
+    function mkObs(){
+      var m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 2.2),
+        new THREE.MeshLambertMaterial({ color: 0x6d7680 }));
+      m.visible = false; g.add(m); return m;
+    }
+    seg.oL = mkObs(); seg.oR = mkObs();
+    depthDecorateSeg(D, seg, palette);
+    g.position.z = seg.zC;
+    scene.add(g);
+    D.segs.push(seg);
+  }
+
+  // ---- cranes (pooled): tower on one side, jib across the street ----
+  for (var c = 0; c < 3; c++){
+    var cg = new THREE.Group();
+    var cmat = new THREE.MeshLambertMaterial({ color: 0xe8762c });
+    var tower = new THREE.Mesh(new THREE.BoxGeometry(1.3, 37, 1.3), cmat);
+    tower.position.y = 18.5; cg.add(tower);
+    var jib = new THREE.Mesh(new THREE.BoxGeometry(31, 1.1, 1.3), cmat);
+    jib.position.y = 36.4; cg.add(jib);
+    var hook = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.6, 0.5),
+      new THREE.MeshLambertMaterial({ color: 0x3a3f46 }));
+    hook.position.set(0, 34.6, 0); cg.add(hook);
+    cg.position.z = -70 - c * 130;
+    scene.add(cg);
+    D.cranes.push({ g: cg, side: (c % 2 ? -1 : 1) });
+    cg.position.x = 0; tower.position.x = (c % 2 ? -1 : 1) * 12.5;
+  }
+
+  // ---- cars (pooled) ----
+  var carCols = [0xd84f4f, 0x4f7ad8, 0xe8c84a, 0x5cb85c, 0xe8e8e8, 0x8a5fd8, 0x4fb8b0, 0xd87fb0];
+  for (var k = 0; k < 8; k++){
+    var car = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 4.3),
+      new THREE.MeshLambertMaterial({ color: carCols[k % carCols.length] }));
+    body.position.y = 0.62; car.add(body);
+    var cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.62, 2.1),
+      new THREE.MeshLambertMaterial({ color: 0x2b3542 }));
+    cab.position.set(0, 1.25, -0.2); car.add(cab);
+    var lane = (k % 2) ? 3.1 : -3.1;
+    car.position.set(lane, 0, -30 - k * 55);
+    scene.add(car);
+    D.cars.push({ g: car, lane: lane, vz: (lane > 0 ? 11 : -17) });
+  }
+
+  // ---- the stick figure ----
+  var fig = new THREE.Group(), flip = new THREE.Group();
+  fig.add(flip); scene.add(fig);
+  var dark = new THREE.MeshBasicMaterial({ color: 0x232830 });
+  var accent = new THREE.MeshBasicMaterial({ color: 0xd8402e });
+  function limb(){
+    var geo = new THREE.CylinderGeometry(0.055, 0.055, 1, 6);
+    geo.translate(0, 0.5, 0);
+    var m = new THREE.Mesh(geo, dark); flip.add(m); return m;
+  }
+  function ball(r, mat){
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat || dark);
+    flip.add(m); return m;
+  }
+  D.figParts = {
+    torso: limb(), head: ball(0.21),
+    uaL: limb(), faL: limb(), uaR: limb(), faR: limb(),
+    thL: limb(), shL2: limb(), thR: limb(), shR2: limb(),
+    handL: ball(0.095, accent), handR: ball(0.095, accent)
+  };
+  D.fig = fig; D.figFlip = flip;
+  // glider membrane: two triangles, chest to each hand to the hip
+  var mgeo = new THREE.BufferGeometry();
+  mgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+  var membrane = new THREE.Mesh(mgeo, new THREE.MeshBasicMaterial({
+    color: 0x9fb6c9, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  membrane.visible = false; flip.add(membrane);
+  D.membrane = membrane;
+
+  // ---- webs: one line per hand + a splat at the anchor ----
+  ['L', 'R'].forEach(function(s){
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    var line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff }));
+    line.visible = false; line.frustumCulled = false;
+    scene.add(line); D.webLines[s] = line;
+  });
+
+  // ---- auto-target rings: a base ring + a filling progress arc ----
+  var ring = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.6, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  ring.visible = false; scene.add(ring); D.ring = ring;
+  var ringProg = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.6, 40),
+    new THREE.MeshBasicMaterial({ color: 0xff7847, side: THREE.DoubleSide }));
+  ringProg.visible = false; scene.add(ringProg); D.ringProg = ringProg;
+
+  window.addEventListener('resize', function(){
+    if (!D3) return;
+    D3.renderer.setSize(window.innerWidth, window.innerHeight);
+    D3.camera.aspect = window.innerWidth / window.innerHeight;
+    D3.camera.updateProjectionMatrix();
+  });
+
+  resetDepthRun();
+}
+
+/* Randomize one segment's buildings / lamp / obstacles (on build
+   and on every recycle). */
+function depthDecorateSeg(D, seg, palette){
+  seg.hL = 15 + Math.random() * 15;
+  seg.hR = 15 + Math.random() * 15;
+  seg.bL.material.color.setHex(palette[Math.floor(Math.random() * palette.length)]);
+  seg.bR.material.color.setHex(palette[Math.floor(Math.random() * palette.length)]);
+  seg.bL.scale.y = seg.hL; seg.bL.position.y = seg.hL / 2;
+  seg.bR.scale.y = seg.hR; seg.bR.position.y = seg.hR / 2;
+  seg.lampSide = (Math.random() < 0.75) ? (Math.random() < 0.5 ? -1 : 1) : 0;
+  seg.lamp.visible = !!seg.lampSide;
+  if (seg.lampSide) seg.lamp.position.set(seg.lampSide * 6.8, 0, -6);
+  function placeObs(mesh, h){
+    if (Math.random() < 0.42){
+      var oh = 1.5 + Math.random() * 1.1;
+      mesh.visible = true;
+      mesh.scale.set(1, oh, 1);
+      mesh.position.set((Math.random() < 0.5 ? -1 : 1) * (10.5 + Math.random() * 5.5),
+                        h + oh / 2, (Math.random() - 0.5) * 12);
+      return { x: mesh.position.x, z: 0, h: oh, w: 1.6 };   // z resolved against the segment at check time
+    }
+    mesh.visible = false;
+    return null;
+  }
+  seg.obsL = placeObs(seg.oL, seg.hL); if (seg.obsL) seg.obsL.x = -Math.abs(seg.obsL.x);
+  seg.obsR = placeObs(seg.oR, seg.hR); if (seg.obsR) seg.obsR.x = Math.abs(seg.obsR.x);
+}
+
+function resetDepthRun(){
+  var D = D3; if (!D) return;
+  D.p = {
+    x: 0, y: 26, z: 0, vx: 0, vy: 0, vz: -13,
+    state: 'air',           // 'air' | 'glide' | 'roof' | 'street' | 'crash'
+    runSpeed: 0, runPhase: 0, dist: 0,
+    roofSide: 0, roofZc: 0, roofH: 0,
+    flip: 0, crashAt: 0, restartSince: 0,
+    chestSince: 0, glideOffSince: 0, glidePose: 0,
+    jumpLockUntil: 0, level: 'HIGH',
+    dwell: { L: { key: '', t: 0 }, R: { key: '', t: 0 } },
+    cool: { L: 0, R: 0 },
+    target: { L: null, R: null },
+    prevWr: { L: null, R: null },
+    wrVel: { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } },
+    lean: 0, pump: 0
+  };
+  D.webs.L = null; D.webs.R = null;
+  D.webLines.L.visible = false; D.webLines.R.visible = false;
+  D.ring.visible = false; D.ringProg.visible = false;
+  for (var i = 0; i < D.segs.length; i++){
+    D.segs[i].zC = -i * D.segPitch;
+    D.segs[i].g.position.z = D.segs[i].zC;
+  }
+  for (var c = 0; c < D.cranes.length; c++) D.cranes[c].g.position.z = -70 - c * 130;
+  for (var k = 0; k < D.cars.length; k++) D.cars[k].g.position.z = -30 - k * 55;
+  D.startedAt = performance.now();
+}
+
+function depthEnter(){
+  if (typeof THREE === 'undefined'){ toast('Depth needs Three.js — the CDN did not load'); setTheme('shapes'); return; }
+  if (!D3) depthInit(); else resetDepthRun();
+  D3.cv.style.display = '';
+  document.getElementById('depthHud').style.display = 'block';
+}
+function depthExit(){
+  if (D3) D3.cv.style.display = 'none';
+  var hud = document.getElementById('depthHud');
+  if (hud) hud.style.display = 'none';
+}
+
+/* The building (if any) whose footprint holds (x, z): returns
+   {side, h, zC} or null over the street. */
+function depthBuildingAt(D, x, z){
+  if (Math.abs(x) < 7.4) return null;
+  var side = x < 0 ? -1 : 1;
+  for (var i = 0; i < D.segs.length; i++){
+    var s = D.segs[i];
+    if (z <= s.zC + 9.3 && z >= s.zC - 9.3)
+      return { side: side, h: (side < 0 ? s.hL : s.hR), zC: s.zC, seg: s };
+  }
+  return null;
+}
+
+function depthDetach(D, side){
+  D.webs[side] = null;
+  D.webLines[side].visible = false;
+  D.p.cool[side] = 0.25;
+  if (D.p.state === 'glide') D.p.state = 'air';
+}
+function depthDetachAll(D){
+  depthDetach(D, 'L'); depthDetach(D, 'R');
+}
+function depthCrash(D, now){
+  var p = D.p;
+  if (p.state === 'crash') return;
+  p.state = 'crash'; p.crashAt = now;
+  depthDetachAll(D);
+}
+
+/* -------- input: reads the tracked avatar into game intent -------- */
+function depthInput(D, now, dt){
+  var p = D.p, av = avatar;
+  if (!av || !av.points){ p.lean = 0; p.pump = 0; return; }
+  var pts = av.points;
+  var shW = Math.max(40, Math.hypot(pts.shL.x - pts.shR.x, pts.shL.y - pts.shR.y));
+  // wrist velocities (px/s, lightly smoothed)
+  ['L', 'R'].forEach(function(s){
+    var wr = pts['wr' + s], prev = p.prevWr[s];
+    if (prev && dt > 0){
+      var vx = (wr.x - prev.x) / dt, vy = (wr.y - prev.y) / dt;
+      p.wrVel[s].x = p.wrVel[s].x * 0.55 + vx * 0.45;
+      p.wrVel[s].y = p.wrVel[s].y * 0.55 + vy * 0.45;
+    }
+    p.prevWr[s] = { x: wr.x, y: wr.y };
+  });
+  // lean from the hips
+  var lean = (pts.hipC.x - W / 2) / (W * 0.30);
+  lean = Math.max(-1, Math.min(1, lean));
+  if (Math.abs(lean) < 0.07) lean = 0;
+  p.lean = lean;
+  // arm pump (running): average vertical wrist speed
+  var pump = (Math.abs(p.wrVel.L.y) + Math.abs(p.wrVel.R.y)) / 2;
+  p.pump = Math.max(0, Math.min(17, (pump - 140) / 52));
+  var chest = { x: pts.neck.x, y: pts.neck.y + (pts.hipC.y - pts.neck.y) * 0.35 };
+  var dChestL = Math.hypot(pts.wrL.x - chest.x, pts.wrL.y - chest.y);
+  var dChestR = Math.hypot(pts.wrR.x - chest.x, pts.wrR.y - chest.y);
+
+  if (p.state === 'crash'){
+    D.ring.visible = false; D.ringProg.visible = false;
+    // restart: both hands raised above the head and held
+    if (pts.wrL.y < av.head.y && pts.wrR.y < av.head.y){
+      p.restartSince += dt * 1000;
+      if (p.restartSince > 800) resetDepthRun();
+    } else p.restartSince = 0;
+    return;
+  }
+
+  // jump: both wrists fling UP together (roof / street only)
+  if ((p.state === 'roof' || p.state === 'street') && now >= p.jumpLockUntil &&
+      p.wrVel.L.y < -DP_JUMP_V && p.wrVel.R.y < -DP_JUMP_V){
+    p.jumpLockUntil = now + 600;
+    var gainer = false;
+    if (p.state === 'roof'){
+      var edge = p.z - (p.roofZc - 9.3);   // distance still on the roof before the front edge
+      gainer = (edge < 3.5 && edge > -1);
+    }
+    p.state = 'air';
+    p.vy = gainer ? 11.5 : 10.2;
+    p.vz = gainer ? -(Math.max(p.runSpeed, 9) + 7) : -Math.max(p.runSpeed, 8);
+    p.vx = p.lean * 4;
+    if (gainer) p.flip = 0.0001;   // the flip runs in depthPose
+  }
+
+  // glider: both hands on the chest, held 1s, airborne
+  if (p.state === 'air'){
+    if (dChestL < 120 && dChestR < 120){
+      p.chestSince += dt * 1000;
+      if (p.chestSince >= DP_CHEST_MS){ p.state = 'glide'; p.chestSince = 0; }
+    } else p.chestSince = 0;
+  } else if (p.state === 'glide'){
+    if (dChestL > 175 && dChestR > 175){
+      p.glideOffSince += dt * 1000;
+      if (p.glideOffSince > 350){ p.state = 'air'; p.glideOffSince = 0; }
+    } else p.glideOffSince = 0;
+  }
+
+  // yank: an attached hand's wrist snaps DOWN fast
+  ['L', 'R'].forEach(function(s){
+    if (D.webs[s] && p.wrVel[s].y > DP_YANK_V){
+      p.vz -= 7; p.vy += 3.2;
+      depthDetach(D, s);
+    }
+  });
+
+  depthTargeting(D, now, dt, pts, shW);
+}
+
+/* Auto-targeting (Ryan: no cursor): the pointing arm's line
+   picks the anchor nearest to it; a progress ring fills around
+   that object for DP_DWELL, then the web fires. */
+function depthTargeting(D, now, dt, pts, shW){
+  var p = D.p;
+  // gather anchors: lamp heads, building top inner corners, crane jibs
+  var A = D.anchors; A.length = 0;
+  var i, s;
+  for (i = 0; i < D.segs.length; i++){
+    s = D.segs[i];
+    if (s.lampSide) A.push({ x: s.lampSide * 6.8, y: 8.9, z: s.zC - 6, kind: 'lamp' });
+    A.push({ x: -7.6, y: s.hL + 0.4, z: s.zC, kind: 'roof' });
+    A.push({ x: 7.6, y: s.hR + 0.4, z: s.zC, kind: 'roof' });
+  }
+  for (i = 0; i < D.cranes.length; i++){
+    var cz = D.cranes[i].g.position.z;
+    A.push({ x: -7, y: 35.6, z: cz, kind: 'crane' });
+    A.push({ x: 0, y: 35.6, z: cz, kind: 'crane' });
+    A.push({ x: 7, y: 35.6, z: cz, kind: 'crane' });
+  }
+  var cam = D.camera;
+  ['L', 'R'].forEach(function(side){
+    var dw = p.dwell[side];
+    if (D.webs[side] || p.state === 'crash'){ dw.key = ''; dw.t = 0; p.target[side] = null; return; }
+    if (p.cool[side] > 0){ p.cool[side] -= dt; dw.key = ''; dw.t = 0; p.target[side] = null; return; }
+    var sh = pts['sh' + side], wr = pts['wr' + side];
+    var ext = Math.hypot(wr.x - sh.x, wr.y - sh.y) / shW;
+    var best = null, bestPerp = 1e9;
+    if (ext > 1.02){
+      var dx = wr.x - sh.x, dy = wr.y - sh.y, dl = Math.hypot(dx, dy) || 1;
+      dx /= dl; dy /= dl;
+      for (var j = 0; j < A.length; j++){
+        var a = A[j];
+        if (a.z > p.z - 6 || a.z < p.z - 85) continue;
+        D.tmpV.set(a.x, a.y, a.z).project(cam);
+        if (D.tmpV.z > 1 || D.tmpV.z < -1) continue;
+        var sx = (D.tmpV.x * 0.5 + 0.5) * W, sy = (-D.tmpV.y * 0.5 + 0.5) * H;
+        var rx = sx - wr.x, ry = sy - wr.y;
+        var along = rx * dx + ry * dy;
+        if (along < 24) continue;
+        var perp = Math.abs(rx * dy - ry * dx);   // |cross| — distance from the aim line
+        if (perp < DP_AIM_PX && perp < bestPerp){ bestPerp = perp; best = a; }
+      }
+    }
+    if (!best){ dw.key = ''; dw.t = 0; p.target[side] = null; return; }
+    var key = best.kind + ':' + Math.round(best.x) + ':' + Math.round(best.y) + ':' + Math.round(best.z);
+    if (dw.key === key) dw.t += dt; else { dw.key = key; dw.t = 0; }
+    p.target[side] = { a: best, t: dw.t / DP_DWELL, side: side };
+    if (dw.t >= DP_DWELL){
+      // FIRE: the web attaches; rope length is the cast distance
+      var cx = p.x, cy = p.y + 1.35, cz2 = p.z;
+      var len = Math.hypot(best.x - cx, best.y - cy, best.z - cz2);
+      len = Math.max(7, Math.min(55, len));
+      D.webs[side] = { x: best.x, y: best.y, z: best.z, len: len, born: now };
+      D.webLines[side].visible = true;
+      if (p.state === 'roof' || p.state === 'street'){
+        p.state = 'air';
+        p.vz = -Math.max(p.runSpeed, 9); p.vy = 2.5; p.vx = p.lean * 3;
+      } else if (p.state === 'glide') p.state = 'air';
+      dw.key = ''; dw.t = 0; p.target[side] = null;
+    }
+  });
+  // the ring shows the further-along of the two hands' targets
+  var t = p.target.L, t2 = p.target.R;
+  var show = (!t || (t2 && t2.t > t.t)) ? t2 : t;
+  if (show){
+    D.ring.visible = true; D.ringProg.visible = true;
+    D.ring.position.set(show.a.x, show.a.y, show.a.z);
+    D.ringProg.position.copy(D.ring.position);
+    D.ring.lookAt(cam.position); D.ringProg.lookAt(cam.position);
+    var sc = Math.max(1.1, Math.min(3.4, D.ring.position.distanceTo(cam.position) * 0.05));
+    D.ring.scale.set(sc, sc, sc); D.ringProg.scale.set(sc, sc, sc);
+    var key2 = show.side + show.a.x + ',' + show.a.y + ',' + show.a.z;
+    var bucket = Math.round(show.t * 24);
+    if (key2 !== D.ringKey || bucket !== D.ringP){
+      D.ringKey = key2; D.ringP = bucket;
+      D.ringProg.geometry.dispose();
+      D.ringProg.geometry = new THREE.RingGeometry(1.35, 1.6, 40, 1, Math.PI / 2, -show.t * Math.PI * 2);
+    }
+  } else {
+    D.ring.visible = false; D.ringProg.visible = false;
+    D.ringKey = ''; D.ringP = -1;
+  }
+}
+
+/* -------- physics -------- */
+function depthStep(D, now, dt){
+  var p = D.p;
+  if (p.state === 'crash') return;
+
+  if (p.state === 'roof' || p.state === 'street'){
+    // arm-pumped running: pump sets the target speed, stopping
+    // the pump stops the figure (standing still is safe)
+    var target = p.pump;
+    p.runSpeed += Math.max(-20 * dt, Math.min(26 * dt, target - p.runSpeed));
+    if (p.runSpeed < 0.02 && target === 0) p.runSpeed = 0;
+    p.z -= p.runSpeed * dt;
+    p.dist += p.runSpeed * dt;
+    p.runPhase += p.runSpeed * dt * 1.35;
+    if (p.state === 'street'){
+      var tx = p.lean * 5.2;
+      p.x += (tx - p.x) * Math.min(1, dt * 7);
+      // cars: a failed jump (or no jump) into one is a crash
+      for (var i = 0; i < D.cars.length; i++){
+        var c = D.cars[i].g.position;
+        if (Math.abs(c.z - p.z) < 2.7 && Math.abs(c.x - p.x) < 1.7) depthCrash(D, now);
+      }
+    } else {
+      // roof: steer within this building's top; the front edge ends it
+      var rx = p.roofSide * (13.9 + p.lean * 5.4);
+      rx = p.roofSide < 0 ? Math.max(-19.6, Math.min(-8.3, rx)) : Math.max(8.3, Math.min(19.6, rx));
+      p.x += (rx - p.x) * Math.min(1, dt * 7);
+      var seg = depthBuildingAt(D, p.x, p.z);
+      var obs = seg ? (p.roofSide < 0 ? seg.seg.obsL : seg.seg.obsR) : null;
+      if (obs && seg){
+        var oz = seg.zC + segObsLocalZ(seg.seg, p.roofSide);
+        var om = (p.roofSide < 0 ? seg.seg.oL : seg.seg.oR);
+        if (om.visible && Math.abs(p.z - oz) < 1.7 && Math.abs(p.x - om.position.x) < 1.8)
+          depthCrash(D, now);
+      }
+      if (p.z < p.roofZc - 9.3){
+        // ran off the front edge: airborne, carrying the run's speed
+        p.state = 'air';
+        p.vz = -Math.max(p.runSpeed, 6); p.vy = 0; p.vx = p.lean * 3;
+      }
+    }
+    return;
+  }
+
+  // airborne (air / glide), two substeps keep the rope stable
+  var steps = 2, sdt = dt / steps;
+  for (var st = 0; st < steps; st++){
+    if (p.state === 'glide'){
+      p.vy -= DP_GRAV * 0.10 * sdt;
+      if (p.vy < -3.2) p.vy = -3.2;         // the glider barely sinks...
+      p.vz -= 10 * sdt;                      // ...and trades height for speed
+      if (p.vz < -31) p.vz = -31;
+    } else {
+      p.vy -= DP_GRAV * sdt;
+      if (p.vz > -DP_CRUISE) p.vz -= 5 * sdt;
+      if (p.vz < DP_MAXFALL) p.vz = DP_MAXFALL;
+    }
+    p.vx += p.lean * 7 * sdt;
+    p.vx *= (1 - 0.35 * sdt);
+    if (p.vx > 9) p.vx = 9; if (p.vx < -9) p.vx = -9;
+    var px = p.x, py = p.y;
+    p.x += p.vx * sdt; p.y += p.vy * sdt; p.z += p.vz * sdt;
+    if (p.vz < 0) p.dist += -p.vz * sdt;
+    // rope constraints: a web only PULLS (slack rope does nothing)
+    ['L', 'R'].forEach(function(side){
+      var w = D.webs[side]; if (!w) return;
+      var cx = p.x, cy = p.y + 1.35, cz = p.z;
+      var dx = cx - w.x, dy = cy - w.y, dz = cz - w.z;
+      var d = Math.hypot(dx, dy, dz);
+      if (d > w.len && d > 0.001){
+        var push = (d - w.len) / d;
+        p.x -= dx * push; p.y -= dy * push; p.z -= dz * push;
+        var vr = (p.vx * dx + p.vy * dy + p.vz * dz) / d;
+        if (vr > 0){ p.vx -= dx / d * vr; p.vy -= dy / d * vr; p.vz -= dz / d * vr; }
+      }
+      // auto-detach on the upswing: past the anchor and rising
+      if (p.vy > 2 && p.z < w.z - 0.5) depthDetach(D, side);
+      else if (now - w.born > 6000) depthDetach(D, side);   // failsafe: no orbit lasts forever
+    });
+    if (p.state === 'crash') return;
+    // landings / face-plants
+    var b = depthBuildingAt(D, p.x, p.z);
+    if (b && p.y <= b.h){
+      if (py >= b.h - 0.4 && p.vy <= 0.5){
+        // came down on the roof: land and run
+        p.y = b.h; p.state = 'roof';
+        p.roofSide = b.side; p.roofZc = b.zC; p.roofH = b.h;
+        p.runSpeed = Math.min(15, Math.abs(p.vz)); p.vy = 0;
+        depthDetachAll(D);
+        return;
+      }
+      depthCrash(D, now);   // flew into the building's face
+      return;
+    }
+    if (p.y <= 0){
+      p.y = 0;
+      p.state = 'street'; p.runSpeed = Math.min(15, Math.abs(p.vz)); p.vy = 0;
+      depthDetachAll(D);
+      return;
+    }
+    if (p.x > 20.5) { p.x = 20.5; p.vx = Math.min(0, p.vx); }
+    if (p.x < -20.5) { p.x = -20.5; p.vx = Math.max(0, p.vx); }
+  }
+}
+function segObsLocalZ(seg, side){
+  var om = (side < 0 ? seg.oL : seg.oR);
+  return om.position.z;
+}
+
+/* -------- world recycling + cars -------- */
+function depthWorld(D, dt){
+  var p = D.p, i;
+  for (i = 0; i < D.segs.length; i++){
+    var s = D.segs[i];
+    if (s.zC > p.z + 40){
+      s.zC -= D.segCount * D.segPitch;
+      s.g.position.z = s.zC;
+      depthDecorateSeg(D, s, [0x8fa3b8, 0xa9b7c3, 0x7e90a4, 0xb7a78d, 0x94aa9c, 0xc2b49a, 0x9db2c6, 0xb08d7a]);
+    }
+  }
+  for (i = 0; i < D.cranes.length; i++){
+    var cg = D.cranes[i].g;
+    if (cg.position.z > p.z + 45) cg.position.z -= 390;
+  }
+  for (i = 0; i < D.cars.length; i++){
+    var c = D.cars[i];
+    c.g.position.z += c.vz * dt;
+    if (c.g.position.z > p.z + 26) c.g.position.z -= 300;
+    if (c.g.position.z < p.z - 280) c.g.position.z += 300;
+  }
+  D.ground.position.z = p.z - 190;
+}
+
+/* -------- figure posing -------- */
+function dpSetLimb(mesh, ax, ay, az, bx, by, bz){
+  mesh.position.set(ax, ay, az);
+  var dx = bx - ax, dy = by - ay, dz = bz - az;
+  var len = Math.hypot(dx, dy, dz) || 0.001;
+  mesh.scale.set(1, len, 1);
+  D3.tmpV.set(dx / len, dy / len, dz / len);
+  mesh.quaternion.setFromUnitVectors(D3.tmpV2.set(0, 1, 0), D3.tmpV);
+}
+function depthPose(D, now, dt){
+  var p = D.p, F = D.figParts, av = avatar;
+  D.fig.position.set(p.x, p.y, p.z);
+  // gainer flip / crash slump on the flip group
+  var flipX = 0;
+  if (p.flip > 0){
+    p.flip += dt / 0.85;
+    if (p.flip >= 1){ p.flip = 0; }
+    else flipX = -Math.PI * 2 * p.flip;
+  }
+  if (p.state === 'crash') flipX = -1.2 * Math.min(1, (now - p.crashAt) / 350);
+  D.figFlip.rotation.x = flipX;
+  // glider pose blend
+  var gTarget = (p.state === 'glide') ? 1 : 0;
+  p.glidePose += (gTarget - p.glidePose) * Math.min(1, dt * 6);
+
+  // puppet arms from the tracked body (mirror-corrected for the
+  // over-shoulder view: tracked dx flips, dy flips, dz runs raw)
+  var pts = (av && av.points) ? av.points : null;
+  var shW = pts ? Math.max(40, Math.hypot(pts.shL.x - pts.shR.x, pts.shL.y - pts.shR.y)) : 100;
+  function arm(side){
+    var s = (side === 'R') ? 1 : -1;
+    var shx = 0.27 * s, shy = 1.42, shz = 0;
+    // default: arms hang
+    var ex = shx * 1.5, ey = 0.98, ez = 0.05, wx = shx * 1.7, wy = 0.55, wz = 0.08;
+    if (pts){
+      var tsh = pts['sh' + side], tel = pts['el' + side], twr = pts['wr' + side];
+      ex = shx + (-(tel.x - tsh.x) / shW) * 1.02;
+      ey = shy + (-(tel.y - tsh.y) / shW) * 1.02;
+      ez = Math.max(-0.85, Math.min(0.85, (tel.z - tsh.z) / shW)) * 0.55;
+      wx = shx + (-(twr.x - tsh.x) / shW) * 1.02;
+      wy = shy + (-(twr.y - tsh.y) / shW) * 1.02;
+      wz = Math.max(-0.95, Math.min(0.95, (twr.z - tsh.z) / shW)) * 0.6;
+    }
+    // an attached web owns its arm: it points at the anchor
+    var w = D.webs[side];
+    if (w){
+      var dx = w.x - p.x, dy = w.y - (p.y + 1.42), dz = w.z - p.z;
+      var dl = Math.hypot(dx, dy, dz) || 1;
+      wx = shx + dx / dl * 0.92; wy = shy + dy / dl * 0.92; wz = dz / dl * 0.92;
+      ex = (shx + wx) / 2; ey = (shy + wy) / 2 - 0.06; ez = (0 + wz) / 2;
+    } else if (p.glidePose > 0.03){
+      // glider: arms swept out and back
+      var gx = s * 1.05, gy = 1.28, gz = 0.38;
+      wx = wx * (1 - p.glidePose) + gx * p.glidePose;
+      wy = wy * (1 - p.glidePose) + gy * p.glidePose;
+      wz = wz * (1 - p.glidePose) + gz * p.glidePose;
+      ex = (shx + wx) / 2; ey = (shy + wy) / 2; ez = (0 + wz) / 2;
+    }
+    return { shx: shx, shy: shy, ex: ex, ey: ey, ez: ez, wx: wx, wy: wy, wz: wz };
+  }
+  var aL = arm('L'), aR = arm('R');
+  dpSetLimb(F.torso, 0, 0.98, 0, 0, 1.46, 0);
+  F.head.position.set(0, 1.68, 0);
+  dpSetLimb(F.uaL, aL.shx, aL.shy, 0, aL.ex, aL.ey, aL.ez);
+  dpSetLimb(F.faL, aL.ex, aL.ey, aL.ez, aL.wx, aL.wy, aL.wz);
+  dpSetLimb(F.uaR, aR.shx, aR.shy, 0, aR.ex, aR.ey, aR.ez);
+  dpSetLimb(F.faR, aR.ex, aR.ey, aR.ez, aR.wx, aR.wy, aR.wz);
+  F.handL.position.set(aL.wx, aL.wy, aL.wz);
+  F.handR.position.set(aR.wx, aR.wy, aR.wz);
+  // legs: run scissor / air trail / glide straight
+  var run = (p.state === 'roof' || p.state === 'street') && p.runSpeed > 0.4;
+  var sw = run ? Math.sin(p.runPhase) * 0.5 : 0;
+  function leg(side, ph){
+    var hx = 0.11 * side, hy = 0.98;
+    var kx, ky, kz, ax, ay, az;
+    if (run){
+      kx = hx + Math.sin(ph) * 0.34; ky = 0.52; kz = -Math.cos(ph) * 0.30;
+      ax = kx + Math.sin(ph + 0.7) * 0.30; ay = 0.04; az = -Math.cos(ph + 0.7) * 0.34;
+    } else if (p.state === 'glide'){
+      kx = hx; ky = 0.55; kz = 0.30; ax = hx; ay = 0.10; az = 0.52;
+    } else {
+      kx = hx + 0.06 * side; ky = 0.55; kz = 0.16; ax = hx + 0.10 * side; ay = 0.06; az = 0.30;
+    }
+    return { hx: hx, hy: hy, kx: kx, ky: ky, kz: kz, ax: ax, ay: ay, az: az };
+  }
+  var lL = leg(-1, p.runPhase), lR = leg(1, p.runPhase + Math.PI);
+  dpSetLimb(F.thL, lL.hx, lL.hy, 0, lL.kx, lL.ky, lL.kz);
+  dpSetLimb(F.shL2, lL.kx, lL.ky, lL.kz, lL.ax, lL.ay, lL.az);
+  dpSetLimb(F.thR, lR.hx, lR.hy, 0, lR.kx, lR.ky, lR.kz);
+  dpSetLimb(F.shR2, lR.kx, lR.ky, lR.kz, lR.ax, lR.ay, lR.az);
+  // glider membrane follows chest / hands / hip
+  D.membrane.visible = p.glidePose > 0.05;
+  if (D.membrane.visible){
+    var pos = D.membrane.geometry.attributes.position.array;
+    // tri 1: chest, handL, hip — tri 2: chest, hip, handR (local fig space)
+    pos[0] = 0; pos[1] = 1.44; pos[2] = 0.05;
+    pos[3] = aL.wx; pos[4] = aL.wy; pos[5] = aL.wz;
+    pos[6] = 0; pos[7] = 0.95; pos[8] = 0.10;
+    pos[9] = 0; pos[10] = 1.44; pos[11] = 0.05;
+    pos[12] = 0; pos[13] = 0.95; pos[14] = 0.10;
+    pos[15] = aR.wx; pos[16] = aR.wy; pos[17] = aR.wz;
+    D.membrane.geometry.attributes.position.needsUpdate = true;
+    D.membrane.material.opacity = 0.55 * p.glidePose;
+  }
+  // web lines: figure hand (world) to anchor
+  ['L', 'R'].forEach(function(side){
+    var w = D.webs[side]; if (!w) return;
+    var hand = (side === 'L') ? aL : aR;
+    var arr = D.webLines[side].geometry.attributes.position.array;
+    arr[0] = p.x + hand.wx; arr[1] = p.y + hand.wy; arr[2] = p.z + hand.wz;
+    arr[3] = w.x; arr[4] = w.y; arr[5] = w.z;
+    D.webLines[side].geometry.attributes.position.needsUpdate = true;
+  });
+}
+
+/* -------- camera + HUD + main entry -------- */
+function depthRender(D, now, dt){
+  var p = D.p, cam = D.camera;
+  var tx = p.x * 0.62, ty = p.y + 3.6, tz = p.z + 10.5;
+  var k = 1 - Math.pow(0.002, dt);
+  cam.position.x += (tx - cam.position.x) * k;
+  cam.position.y += (ty - cam.position.y) * k;
+  cam.position.z += (tz - cam.position.z) * k;
+  cam.lookAt(p.x * 0.85, p.y + 1.3, p.z - 16);
+  D.renderer.render(D.scene, cam);
+  // HUD: distance + level, and the crash card
+  var lvl = (p.state === 'roof') ? 'ROOF' : (p.state === 'street') ? 'STREET'
+          : (p.y < 11) ? 'LOW' : (p.y < 24) ? 'MID' : 'HIGH';
+  if (lvl !== p.level) p.level = lvl;
+  var dEl = document.getElementById('depthDist');
+  var lEl = document.getElementById('depthLevel');
+  var cEl = document.getElementById('depthCrash');
+  if (dEl) dEl.textContent = Math.floor(p.dist) + ' m';
+  if (lEl) lEl.textContent = lvl;
+  if (cEl) cEl.style.display = (p.state === 'crash') ? '' : 'none';
+}
+
+function updateDepth(now, dt){
+  var D = D3; if (!D) return;
+  if (D.cv.style.display === 'none') D.cv.style.display = '';
+  depthInput(D, now, dt);
+  depthStep(D, now, dt);
+  depthWorld(D, dt);
+  depthPose(D, now, dt);
+  depthRender(D, now, dt);
+}
+
 /* ---------------- main loop ---------------- */
 function frame(now){
   var dt = Math.min(0.05, (now - lastTime)/1000 || 0.016);
@@ -15612,6 +16390,7 @@ function frame(now){
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
 
   if (mode === 'nuke'){
+    if (D3 && D3.cv.style.display !== 'none') D3.cv.style.display = 'none';   // v89: the fallback draws on the wall canvas, under the 3D one
     stepNuke(now, dt);
     if (mode === 'nuke') drawNuke();   // stepNuke may have auto-swapped back to shapes
   } else if (theme === 'marvel'){
@@ -15687,6 +16466,12 @@ function frame(now){
       if (!overloadSince) overloadSince = now;
       else if (now - overloadSince > 3500) enterNuke('Wall overwhelmed — color field fallback');
     } else overloadSince = 0;
+  } else if (theme === 'depth'){
+    // v89 DEPTH: the 3D canvas owns the frame — no 2D scene, no
+    // second-person check (the run is solo), no overload watchdog
+    // (Three.js has its own cost profile; the watchdog's canvas
+    // timings do not apply here)
+    updateDepth(now, dt);
   } else {
     checkForSecondPerson(now);
     // DRAW MODE: the hand-to-head 2s entry runs every frame; while
@@ -16217,6 +17002,7 @@ function setTheme(t){
   document.getElementById('themeStarWarsBtn').classList.toggle('on', t === 'starwars');
   document.getElementById('themeMagicBtn').classList.toggle('on', t === 'magic');
   document.getElementById('themeEduBtn').classList.toggle('on', t === 'education');
+  document.getElementById('themeDepthBtn').classList.toggle('on', t === 'depth');
   document.getElementById('lukasGroup').style.display = (t === 'shapes') ? '' : 'none';   // Lukas mode lives in shapes mode only
   document.getElementById('sandboxGroup').style.display = (t === 'starwars') ? '' : 'none';   // Sandbox lives in Star Wars mode only
   document.getElementById('duelGroup').style.display = (t === 'starwars') ? '' : 'none';   // Duel lives in Star Wars mode only
@@ -16231,7 +17017,7 @@ function setTheme(t){
   document.getElementById('capGroup').style.display = (t === 'education') ? 'none' : '';
   document.getElementById('divA').style.display = (t === 'education') ? 'none' : '';
   document.getElementById('divB').style.display = (t === 'education') ? 'none' : '';
-  document.getElementById('countPill').style.display = (t === 'education') ? 'none' : '';
+  document.getElementById('countPill').style.display = (t === 'education' || t === 'depth') ? 'none' : '';
   // v76: in Education the OTHER mode buttons hide too (Education
   // itself stays — its click handler toggles back to Shapes, which
   // is the way out), and the utility group's Phone player,
@@ -16241,6 +17027,7 @@ function setTheme(t){
   // its own — applyStoreBuild mirrors this same condition.
   document.getElementById('themeShapesBtn').style.display = (t === 'education') ? 'none' : '';
   document.getElementById('themeMagicBtn').style.display = (t === 'education') ? 'none' : '';
+  document.getElementById('themeDepthBtn').style.display = (t === 'education') ? 'none' : '';
   document.getElementById('themeMarvelBtn').style.display = (t === 'education' || storeBuild) ? 'none' : '';
   document.getElementById('themeStarWarsBtn').style.display = (t === 'education' || storeBuild) ? 'none' : '';
   document.getElementById('phoneBtn').style.display = (t === 'education') ? 'none' : '';
@@ -16281,6 +17068,15 @@ function setTheme(t){
     refreshScorePill();
     refreshMgHealth();
     toast('Magic mode — spike balls inbound');
+  } else if (t === 'depth'){
+    shapes = []; spawnQueue = []; particles = []; fireFx = [];
+    bots = []; score = 0;
+    document.getElementById('countLabel').textContent = 'Distance';
+    document.getElementById('capSmall').style.display = 'none';
+    document.getElementById('healthPill').style.display = 'none';
+    refreshScorePill();
+    depthEnter();
+    toast('Depth mode — Web Swing: point at a crane and hold to sling');
   } else if (t === 'education'){
     shapes = []; spawnQueue = []; particles = []; fireFx = [];
     bots = []; score = 0;
@@ -16376,6 +17172,7 @@ document.getElementById('themeShapesBtn').addEventListener('click', function(){ 
 document.getElementById('themeMarvelBtn').addEventListener('click', function(){ setTheme('marvel'); });
 document.getElementById('themeStarWarsBtn').addEventListener('click', function(){ setTheme('starwars'); });
 document.getElementById('themeMagicBtn').addEventListener('click', function(){ setTheme('magic'); });
+document.getElementById('themeDepthBtn').addEventListener('click', function(){ setTheme('depth'); });
 /* STORE BUILD toggle (session-only): ON hides every Marvel / Star Wars
    entry point — the two mode buttons and their help sections — so a
    demo or recording only ever shows store-safe content (Magic and
