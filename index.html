@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- interactive wall rig v87: ARCHERY EXIT + BIGGER BOW — the bow grows (limb span 194 -> 256px, belly 60 -> 78, thicker limbs) and archery's exit is now deliberate: hold a HELD arrow down in the bottom-left or bottom-right corner (y past 80% of the wall, x inside the outer 15%) still for 2 seconds and the chrome melts BACK — the melt animation runs in reverse, bow and arrow pouring into shield and sword again, quiver fading out — leaving the chrome pair in hand. The old accidental exits are closed: while archery is up the chest zone is inert in mgUpdateHand (drawing an arrow back to the chest was the natural false trigger), the exit read runs before the nock read and suppresses nocking in a corner, and the exit only reads on a held (un-nocked) arrow, so a drawn shot can never time out into an exit — loose it or it stays nocked. A grey ring fills around the arrow hand during the corner hold (v86: ARCHERY in Magic — a weapon state grown out of the chrome set: with the chrome sword in one hand and the chrome shield in the other, smacking the blade into the disc throws sparks, and 3 smacks inside 5 seconds make the chrome MELT — each item's silhouette is sampled into a chain of points that flow (staggered, wobbling, dripping) from the old shape to the new one as fat overlapping liquid-chrome strokes — shield reforms into a BOW in the same hand, sword into an ARROW, and a quiver fades in on the player's back at an angle (drawn in drawMagic, behind the body; its mouth peeks over the arrow-side shoulder and is the reload touch target). The reformed arrow is the first shot: bring it within 66px of the bow to NOCK (nock distance recorded), pull the arrow hand back (draw = wrist distance past the nock distance + 30; counts at 120px), hold it steady (arrow wrist under 9px/frame) for 0.5s and it LOOSES along the draw-hand-through-bow line at 1950px/s, killing the first spike ball the tip or shaft touches (mgHitBall kind 'arrow'); touch the quiver mouth (82px) after a shot to draw the next arrow. Clash read: blade-segment-to-disc distance under 84px while the wrists close faster than 300px/s or the blade tip sweeps faster than 520px/s, with a separation reset (118px) so one smack counts once. Safety: while archery is up the held-weapon contact loop stands down for both hands (no sword slashes from a bow), the shield flick-throw is gated off, the chrome chest-dismiss ends archery with the pair, any form/shadow entry drops archery silently, and if the chrome pair ever stops matching (sword side / shield side) archery ends in white puffs; arrows already in flight finish their flight (v85: EDUCATION AVATAR — in Education mode the player's figure now draws BEHIND the prompt and the answer bubbles, in flat yellow (EDU_AVATAR_COLOR, #eab308), instead of last in near-black: Ryan's playtest found the body eclipsing the questions. The draw order in frame()'s education branch is now avatar first, scene over it; the dwell ring lives on the bubble so the point still reads. Education only — every other mode's avatar and draw order are untouched (v84: PRISM CAPTIVE PROTECTION — playtest bug: grabbed enemies kept DYING IN THE HANDS during the color-cycling captive phase. Root cause: b.prismHeld was only ever a caller-side convention — the kill paths built for prism (shockwave, ally targeting, encase/tractor selection) checked it, but mgHitBall / mgDestroyBall themselves never did, and several pre-prism kill paths still run every prism frame without checking. The lethal one: updateMagic's held-weapon contact loop (mystic sword / chrome sword slash, wrist within r+100 / r+90 at >7px/frame wrist motion) — the captive rides pinned at the hands midpoint, permanently inside that radius of BOTH wrists, and hand weapon state survives form changes (mgExitForm never clears swordUntil / chrome; the chrome sword never even expires), so a lingering sword killed the captive the moment the hands moved. Also unguarded: projectiles, shield throws, flung/slam rocks, mgBeamHit callers, the lightning arc, staff vines and vine arrivals, and the mgDamage health-zero field clear (which bypassed even mgDestroyBall, assigning mgBots = []). FIX: the protection now lives at the choke points — mgHitBall returns early on a prismHeld ball (no kill, no freeze, no shatter), mgDestroyBall likewise for its direct callers, and the health-zero field clear now clears AROUND prism's held balls (captive / tractor target / working encase stay in mgBots, still held). The encase implode is unaffected (mgTickPrismShots clears prismHeld itself before its kill), the throw conversion is untouched (it splices directly), and no grab feel or timings changed — protection only (v83: PRISM CLAP REWORKED into a two-stage attack — the clap (v79's Hulk convergence read, unchanged) no longer fires its shockwave directly: it ARMS a CRACK, a jagged vertical fissure of chromatic crystal mosaic down the screen's center (the v79 ripple's tile rendering, clustered along a seeded wandering line, wider around the middle, with a glowing chromatic core) that pulses while it waits; throwing both ARMS APART (wrist span past 2.1 shoulder-widths and still opening faster than 250 px/s, or past 3.2 shoulder-widths outright; each wrist on its own side) looses twin mosaic SHOCKWAVE fronts from the crack to both edges over 1s, killing every free ball as a front reaches it (distance now measured horizontally from the center line), then the sheet fades back to white over 650ms; the 2.5s cooldown now runs from the RELEASE. Left unreleased for 5s the crack FIZZLES — smoke puffs rise off the fissure line as the mosaic dissolves over 900ms, no wave, no kills, and the cooldown is backdated to the arming clap so a fizzle never locks the player out. The v79 radial ripple (mgPrism.ripple / mgPrismRippleR / mgTickPrismRipple / drawMgPrismRipple) is removed outright; captive/ally safety and behind-the-scene drawing are as before (v82: PRISM POINT ATTACK re-gated — the crystal encase now fires only with ONE HAND ON THE HEAD while the OTHER hand points (the head hand read with magnetoPose's per-wrist helmet-grip geometry, lifted into mgWristAtHead); a bare one-hand point no longer fires it, so it can't be confused with the two-handed tractor grab. The encase itself (crystal ball, soft yellow head beam, 1s chromatic pulse, implode), the grab, the captive throw, the clap and both 3s exits are untouched (v81: DUEL DEATH — a Star Wars duel's round loser now fades into smoke: winDuelRound starts a ~1.2s dissolution that sheds dark, faintly side-tinted smoke puffs along the loser's skeleton while body, trim, saber and pips fade with it; the effect state lives outside duelRound, so the round reset lands on schedule and the loser fades back in over it while the last smoke thins (v80: TWO-PLAYER STAR WARS DUELS enabled for real — the duel's two-person camera pass (MoveNet MultiPose) could never run: stepDuelCam gated every call on camStream, a variable that was declared beside mpCamera but never assigned anywhere (the MediaPipe Camera util owns the stream through video.srcObject), so the pass never produced a single estimate, the camera's second person could never become player 2, and a live-camera duel waited for player 2 forever (only a phone could fill the Sith slot). camStream is now assigned in startCamera when the camera starts, and stepDuelCam also adopts video.srcObject directly as a fallback. Everything else about the duel — per-player sabers, clash/hit geometry, lightning, the overload stand-down — was already in place and is unchanged (v79: prism gains a CLAP attack (both wrists meeting fast in front of the body — the Hulk clap's convergence read — fires a ripple from the clap point: the wall behind the wavefront turns to a mosaic of chromatic crystal tiles, every free ball the wavefront reaches dies in smoke, then the mosaic fades back to white; ~2.5s cooldown; a held captive and the allies are untouched); the prism entry's sunlight drain now also FLOWS — motes of light stream out of the solar body up into the growing crystal along a soft beam for the whole 2s growth; the idle summoned crystal is pale grey glass now and fills with sunlight as it grows; and the SOLAR BODY is rebuilt as a smooth fluid volume (the purple fluid body's metaball threshold-contour construction in solar golds — no per-bone segments, no hard lines), with the v78 drain remapped onto it (v78: prism entry slowed (the above-head crystal growth is now a 2s swell, and while it grows the solar body drains to white into the crystal) and prism exit conversion corrected — during the 3s exit holds the pieces stay crystal and only their tint changes, one piece at a time, as if the crystal fills with the destination's color (faint sunlight orange toward solar, black glass toward standard), instead of being redrawn in another renderer's look (v77: prism exits reworked — both exits now need a 3-second hold (both-hands-raised back to solar, one-handed chest exit to standard), and during the hold the crystal avatar converts piece by piece with a blip per swap (yellow light shapes toward solar, black glass toward standard), cancelling cleanly on early release (v76: Education dashboard cleaned up — while Education is active the other mode buttons (Shapes, Marvel, Star Wars, Magic) and the Phone player / + Person / Simulate overload buttons hide and restore on exit (Marvel/Star Wars restore still respects Store Build), and the Education button toggles back to Shapes (v75: prism activation reworked — T-pose summons a crystal above the head, both hands on head transform; rig-first build, the Arcana store build is unchanged) -->
+<!-- interactive wall rig v88: PRISM RIFT — the prism clap no longer arms a screen-center crack: it opens a RIFT at the exact point where the hands met, a small localized CIRCLE of the same chromatic crystal mosaic (radius MG_PRISM_RIFT_R0 = 92px) with a bright chromatic rim. Putting BOTH HANDS INTO the rift (both wrists inside the circle — right after a clap they already are) and pulling them APART expands the rift radially from its center point: the radius ratchets out to the farther wrist and never shrinks back, and every free ball the growing disc covers dies in smoke, staggered by its distance from the center (held balls and allies stay protected as ever). The rift DISCHARGES — mosaic disc fades over 650ms, the 2.5s clap cooldown runs from the discharge — when it expands to cover the whole wall from its center (r reaches the farthest-corner distance), when the player lets go (both wrists back inside 55% of the radius after real growth), or when the wrists are lost mid-hold. Left un-grabbed for 5s it FIZZLES like the crack did: smoke rises off the rim, no kills, cooldown backdated to the arming clap. The v83 machinery (mgPrismCrackX, mgUpdatePrismCrack, mgPrismWaveD, mgTickPrismWave, drawMgPrismCrack, the SPREAD constants) is removed outright; state is mgPrism.rift {x, y, r, rMax, born, seed, held, grew, fadeAt, fizzleAt}. The clap read itself is untouched (v87: ARCHERY EXIT + BIGGER BOW — the bow grows (limb span 194 -> 256px, belly 60 -> 78, thicker limbs) and archery's exit is now deliberate: hold a HELD arrow down in the bottom-left or bottom-right corner (y past 80% of the wall, x inside the outer 15%) still for 2 seconds and the chrome melts BACK — the melt animation runs in reverse, bow and arrow pouring into shield and sword again, quiver fading out — leaving the chrome pair in hand. The old accidental exits are closed: while archery is up the chest zone is inert in mgUpdateHand (drawing an arrow back to the chest was the natural false trigger), the exit read runs before the nock read and suppresses nocking in a corner, and the exit only reads on a held (un-nocked) arrow, so a drawn shot can never time out into an exit — loose it or it stays nocked. A grey ring fills around the arrow hand during the corner hold (v86: ARCHERY in Magic — a weapon state grown out of the chrome set: with the chrome sword in one hand and the chrome shield in the other, smacking the blade into the disc throws sparks, and 3 smacks inside 5 seconds make the chrome MELT — each item's silhouette is sampled into a chain of points that flow (staggered, wobbling, dripping) from the old shape to the new one as fat overlapping liquid-chrome strokes — shield reforms into a BOW in the same hand, sword into an ARROW, and a quiver fades in on the player's back at an angle (drawn in drawMagic, behind the body; its mouth peeks over the arrow-side shoulder and is the reload touch target). The reformed arrow is the first shot: bring it within 66px of the bow to NOCK (nock distance recorded), pull the arrow hand back (draw = wrist distance past the nock distance + 30; counts at 120px), hold it steady (arrow wrist under 9px/frame) for 0.5s and it LOOSES along the draw-hand-through-bow line at 1950px/s, killing the first spike ball the tip or shaft touches (mgHitBall kind 'arrow'); touch the quiver mouth (82px) after a shot to draw the next arrow. Clash read: blade-segment-to-disc distance under 84px while the wrists close faster than 300px/s or the blade tip sweeps faster than 520px/s, with a separation reset (118px) so one smack counts once. Safety: while archery is up the held-weapon contact loop stands down for both hands (no sword slashes from a bow), the shield flick-throw is gated off, the chrome chest-dismiss ends archery with the pair, any form/shadow entry drops archery silently, and if the chrome pair ever stops matching (sword side / shield side) archery ends in white puffs; arrows already in flight finish their flight (v85: EDUCATION AVATAR — in Education mode the player's figure now draws BEHIND the prompt and the answer bubbles, in flat yellow (EDU_AVATAR_COLOR, #eab308), instead of last in near-black: Ryan's playtest found the body eclipsing the questions. The draw order in frame()'s education branch is now avatar first, scene over it; the dwell ring lives on the bubble so the point still reads. Education only — every other mode's avatar and draw order are untouched (v84: PRISM CAPTIVE PROTECTION — playtest bug: grabbed enemies kept DYING IN THE HANDS during the color-cycling captive phase. Root cause: b.prismHeld was only ever a caller-side convention — the kill paths built for prism (shockwave, ally targeting, encase/tractor selection) checked it, but mgHitBall / mgDestroyBall themselves never did, and several pre-prism kill paths still run every prism frame without checking. The lethal one: updateMagic's held-weapon contact loop (mystic sword / chrome sword slash, wrist within r+100 / r+90 at >7px/frame wrist motion) — the captive rides pinned at the hands midpoint, permanently inside that radius of BOTH wrists, and hand weapon state survives form changes (mgExitForm never clears swordUntil / chrome; the chrome sword never even expires), so a lingering sword killed the captive the moment the hands moved. Also unguarded: projectiles, shield throws, flung/slam rocks, mgBeamHit callers, the lightning arc, staff vines and vine arrivals, and the mgDamage health-zero field clear (which bypassed even mgDestroyBall, assigning mgBots = []). FIX: the protection now lives at the choke points — mgHitBall returns early on a prismHeld ball (no kill, no freeze, no shatter), mgDestroyBall likewise for its direct callers, and the health-zero field clear now clears AROUND prism's held balls (captive / tractor target / working encase stay in mgBots, still held). The encase implode is unaffected (mgTickPrismShots clears prismHeld itself before its kill), the throw conversion is untouched (it splices directly), and no grab feel or timings changed — protection only (v83: PRISM CLAP REWORKED into a two-stage attack — the clap (v79's Hulk convergence read, unchanged) no longer fires its shockwave directly: it ARMS a CRACK, a jagged vertical fissure of chromatic crystal mosaic down the screen's center (the v79 ripple's tile rendering, clustered along a seeded wandering line, wider around the middle, with a glowing chromatic core) that pulses while it waits; throwing both ARMS APART (wrist span past 2.1 shoulder-widths and still opening faster than 250 px/s, or past 3.2 shoulder-widths outright; each wrist on its own side) looses twin mosaic SHOCKWAVE fronts from the crack to both edges over 1s, killing every free ball as a front reaches it (distance now measured horizontally from the center line), then the sheet fades back to white over 650ms; the 2.5s cooldown now runs from the RELEASE. Left unreleased for 5s the crack FIZZLES — smoke puffs rise off the fissure line as the mosaic dissolves over 900ms, no wave, no kills, and the cooldown is backdated to the arming clap so a fizzle never locks the player out. The v79 radial ripple (mgPrism.ripple / mgPrismRippleR / mgTickPrismRipple / drawMgPrismRipple) is removed outright; captive/ally safety and behind-the-scene drawing are as before (v82: PRISM POINT ATTACK re-gated — the crystal encase now fires only with ONE HAND ON THE HEAD while the OTHER hand points (the head hand read with magnetoPose's per-wrist helmet-grip geometry, lifted into mgWristAtHead); a bare one-hand point no longer fires it, so it can't be confused with the two-handed tractor grab. The encase itself (crystal ball, soft yellow head beam, 1s chromatic pulse, implode), the grab, the captive throw, the clap and both 3s exits are untouched (v81: DUEL DEATH — a Star Wars duel's round loser now fades into smoke: winDuelRound starts a ~1.2s dissolution that sheds dark, faintly side-tinted smoke puffs along the loser's skeleton while body, trim, saber and pips fade with it; the effect state lives outside duelRound, so the round reset lands on schedule and the loser fades back in over it while the last smoke thins (v80: TWO-PLAYER STAR WARS DUELS enabled for real — the duel's two-person camera pass (MoveNet MultiPose) could never run: stepDuelCam gated every call on camStream, a variable that was declared beside mpCamera but never assigned anywhere (the MediaPipe Camera util owns the stream through video.srcObject), so the pass never produced a single estimate, the camera's second person could never become player 2, and a live-camera duel waited for player 2 forever (only a phone could fill the Sith slot). camStream is now assigned in startCamera when the camera starts, and stepDuelCam also adopts video.srcObject directly as a fallback. Everything else about the duel — per-player sabers, clash/hit geometry, lightning, the overload stand-down — was already in place and is unchanged (v79: prism gains a CLAP attack (both wrists meeting fast in front of the body — the Hulk clap's convergence read — fires a ripple from the clap point: the wall behind the wavefront turns to a mosaic of chromatic crystal tiles, every free ball the wavefront reaches dies in smoke, then the mosaic fades back to white; ~2.5s cooldown; a held captive and the allies are untouched); the prism entry's sunlight drain now also FLOWS — motes of light stream out of the solar body up into the growing crystal along a soft beam for the whole 2s growth; the idle summoned crystal is pale grey glass now and fills with sunlight as it grows; and the SOLAR BODY is rebuilt as a smooth fluid volume (the purple fluid body's metaball threshold-contour construction in solar golds — no per-bone segments, no hard lines), with the v78 drain remapped onto it (v78: prism entry slowed (the above-head crystal growth is now a 2s swell, and while it grows the solar body drains to white into the crystal) and prism exit conversion corrected — during the 3s exit holds the pieces stay crystal and only their tint changes, one piece at a time, as if the crystal fills with the destination's color (faint sunlight orange toward solar, black glass toward standard), instead of being redrawn in another renderer's look (v77: prism exits reworked — both exits now need a 3-second hold (both-hands-raised back to solar, one-handed chest exit to standard), and during the hold the crystal avatar converts piece by piece with a blip per swap (yellow light shapes toward solar, black glass toward standard), cancelling cleanly on early release (v76: Education dashboard cleaned up — while Education is active the other mode buttons (Shapes, Marvel, Star Wars, Magic) and the Phone player / + Person / Simulate overload buttons hide and restore on exit (Marvel/Star Wars restore still respects Store Build), and the Education button toggles back to Shapes (v75: prism activation reworked — T-pose summons a crystal above the head, both hands on head transform; rig-first build, the Arcana store build is unchanged) -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -7114,17 +7114,14 @@ var MG_PRISM_THROW_V = 950;     // v72: hands-midpoint speed (px/s) past which a
 var MG_PRISM_CLAP_MS = 2500;    // v79 clap attack: cooldown — v83: it runs from the shockwave's RELEASE, not from the clap that arms the crack
 var MG_PRISM_CLAP_DIST = 78;    // v79: the wrists must meet within this (px) — the Hulk clap's own read (updateHulk)
 var MG_PRISM_CLAP_SPEED = 650;  // v79: minimum wrist convergence (px/s) for a clap — slow hand-togethers never fire it
-var MG_PRISM_WAVE_MS = 1000;    // v83: the shockwave's fronts cross from the center crack to the farther screen edge in this long, killing as they go (was the radial ripple's MG_PRISM_RIPPLE_MS)
-var MG_PRISM_WAVE_FADE_MS = 650;   // v83: once the fronts have reached the edges, the crystal mosaic fades back to white over this (the v79 ripple's fade)
-var MG_PRISM_SPREAD = 2.1;      // v83: arms-apart release — the wrist span must pass this many shoulder-widths...
-var MG_PRISM_SPREAD_V = 250;    // v83: ...while still opening faster than this (px/s of span growth), or pass MG_PRISM_SPREAD_FULL outright
-var MG_PRISM_SPREAD_FULL = 3.2; // v83: a span this wide (shoulder-widths) releases on its own — a full spread held wide counts, no velocity needed
-var MG_PRISM_CRACK_MS = 5000;   // v83: the armed crack's fuse — unreleased after this long it FIZZLES into smoke (no shockwave, no kills) and clears
-var MG_PRISM_CRACK_FIZZLE_MS = 900;   // v83: the fizzle's dissolve — the mosaic fades as smoke puffs rise off the crack line over this long
+var MG_PRISM_RIFT_R0 = 92;      // v88: the clap-born rift's starting radius — a small localized circle at the clap point, not a screen-wide fissure
+var MG_PRISM_RIFT_FADE_MS = 650;   // v88: once the rift discharges, its crystal mosaic disc fades back to white over this (the v83 wave's fade)
+var MG_PRISM_RIFT_MS = 5000;    // v88: the un-grabbed rift's fuse — never taken hold of within this long it FIZZLES into smoke (no kills) and clears (was the crack's MG_PRISM_CRACK_MS)
+var MG_PRISM_RIFT_FIZZLE_MS = 900;   // v88: the fizzle's dissolve — the mosaic fades as smoke puffs rise off the rift's rim over this long
 var MG_PRISM_FLOW_MAX = 150;    // v79: hard cap on sunlight-flow motes alive at once during the entry growth
-var mgPrism = { active:false, crystal:false, summonSince:0, orb:null, flashUntil:0, enteredAt:0, exitSince:0, captured:null, pull:null, beam:null, capHist:[], nextFire:{ L:0, R:0 }, exitTarget:null, exitP:0, exitOrder:null, exitSwaps:null, exitCount:0, clapPrev:null, clapReadyAt:0, crack:null, spanPrev:null };
+var mgPrism = { active:false, crystal:false, summonSince:0, orb:null, flashUntil:0, enteredAt:0, exitSince:0, captured:null, pull:null, beam:null, capHist:[], nextFire:{ L:0, R:0 }, exitTarget:null, exitP:0, exitOrder:null, exitSwaps:null, exitCount:0, clapPrev:null, clapReadyAt:0, rift:null };
    // v72 PRISM — a secret sub-form of the solar (white fire) form (entry reworked in v75 — see mgUpdatePrismSummon / mgPrismEnter). crystal: a small crystal has been summoned and floats above the head, waiting; summonSince: the T-pose hold building the summon; orb: {born, x, y} while the summoned crystal grows into the full ball above the head. captured: {ball, hue} — the ball stays in mgBots, pinned by b.prismHeld, until the throw converts it; pull: the ball the tractor beam is currently reeling in
-   // v83 crack: {born, seed, waveAt} — the clap-armed center fissure; waveAt is 0 while it sits armed and the release timestamp once arms-apart looses the shockwave. spanPrev: last frame's wrist span, the arms-apart read's outward-motion history (armed frames only)
+   // v88 rift: {x, y, r, rMax, born, seed, held, grew, fadeAt, fizzleAt} — the clap-born circle at the clap point; held once both wrists are inside it, r ratchets out to the farther wrist as the hands pull apart, fadeAt marks the discharge, fizzleAt the un-grabbed timeout
    // v77 exit conversion: while an exit hold builds, exitTarget is 'solar' | 'standard', exitP the 0..1 hold progress, exitOrder the seeded per-piece swap sequence (bones 0..BONES.length-1, head = BONES.length), exitSwaps the per-piece swap timestamps, exitCount how many pieces have swapped so far
 var mgPrismShots = [];          // v72 crystal encase shots: {ball, side, phaseAt, seed}
 var mgPrismAllies = [];         // v72 converted captives: {x, y, r, vx, vy, hue, until, kills, seed}
@@ -7277,7 +7274,7 @@ function resetMagic(){
   mgRainUntil = 0;
   mgDuo = { since:0, until:0, angle:0, ox:0, oy:0 };
   mgSunBall = { state:'idle', p:0, x:0, y:0, angle:0, fx:0, fy:0, tx:0, ty:0, born:0, fireAt:0, nextBeamAt:0, pushHist:[] }; mgSunBeams = []; mgConeVis = { lastGen:0, bolts:[] };
-  mgPrism = { active:false, crystal:false, summonSince:0, orb:null, flashUntil:0, enteredAt:0, exitSince:0, captured:null, pull:null, beam:null, capHist:[], nextFire:{ L:0, R:0 }, exitTarget:null, exitP:0, exitOrder:null, exitSwaps:null, exitCount:0, clapPrev:null, clapReadyAt:0, crack:null, spanPrev:null }; mgPrismShots = []; mgPrismAllies = []; mgPrismFlow = [];   // v72 (v75: + crystal / summonSince / orb; v77: + exit conversion state; v79: + clap / flow state; v83: + crack / spanPrev)
+  mgPrism = { active:false, crystal:false, summonSince:0, orb:null, flashUntil:0, enteredAt:0, exitSince:0, captured:null, pull:null, beam:null, capHist:[], nextFire:{ L:0, R:0 }, exitTarget:null, exitP:0, exitOrder:null, exitSwaps:null, exitCount:0, clapPrev:null, clapReadyAt:0, rift:null }; mgPrismShots = []; mgPrismAllies = []; mgPrismFlow = [];   // v72 (v75: + crystal / summonSince / orb; v77: + exit conversion state; v79: + clap / flow state; v83: + crack / spanPrev)
   mgBots.forEach(function(b){ b.prismHeld = false; });
   mgCluster = { active:false, startX:0, startY:0, startT:0, stillSince:0, sepSince:0 };
   mgFieldGoalSince = 0; mgDoomStanceSince = 0;
@@ -9340,22 +9337,23 @@ function mgDetonateSunBall(now){
      hunting and slamming other balls (each slam kills, the ally
      survives, its aura grows with every kill), then fades into
      smoke of its own color.
-   - CLAP → CRACK → SHOCKWAVE (v83; the clap read itself is
+   - CLAP → RIFT → EXPANSION (v88; the clap read itself is
      v79's — the Hulk clap's convergence read,
      mgUpdatePrismClap): both wrists meeting FAST in front of
-     the body ARMS the attack — a jagged CRACK of chromatic
-     crystal mosaic splits the wall down its center and waits.
-     Throwing both ARMS APART (mgUpdatePrismCrack) looses the
-     SHOCKWAVE: mosaic fronts expand from the crack to both
-     screen edges, and every FREE ball a front reaches dies in
-     smoke, staggered by its distance from the center. Once the
-     fronts have crossed, the mosaic fades back to white. Left
-     unreleased for MG_PRISM_CRACK_MS (5s), the crack FIZZLES
-     into smoke along the fissure line instead — no wave, no
-     kills. A held captive and the allies are untouched — they
-     are not free balls. The ~2.5s cooldown (MG_PRISM_CLAP_MS)
-     runs from the release. (v79's clap fired a radial ripple
-     from the clap point directly; that path is gone.)
+     the body opens a RIFT at the exact clap point — a small
+     localized CIRCLE of chromatic crystal mosaic. Putting BOTH
+     HANDS INTO the rift and pulling them APART expands it
+     radially from its center (mgUpdatePrismRift), and every
+     FREE ball the growing disc covers dies in smoke, staggered
+     by its distance from the center. It discharges (mosaic
+     fades, cooldown starts) at full expansion, on let-go, or
+     when the wrists are lost; left un-grabbed for
+     MG_PRISM_RIFT_MS (5s) it FIZZLES into smoke off its rim —
+     no kills. A held captive and the allies are untouched —
+     they are not free balls. The ~2.5s cooldown
+     (MG_PRISM_CLAP_MS) runs from the discharge. (v83's center
+     crack and twin shockwave fronts are gone, as is v79's
+     radial ripple.)
    Leaving (v77 — both exits are 3s holds now; the short ones
    kept firing by accident): the form's usual one-handed chest
    exit ends the whole solar form (mgUpdateFormExit ->
@@ -9477,7 +9475,7 @@ function mgPrismEnter(now){
   mgPrism.crystal = false; mgPrism.orb = null; mgPrism.summonSince = 0;   // v75: the summoned crystal is spent
   mgPrism.exitSince = 0; mgPrism.captured = null; mgPrism.pull = null; mgPrism.beam = null; mgPrism.capHist = [];
   mgPrism.exitTarget = null; mgPrism.exitP = 0; mgPrism.exitOrder = null; mgPrism.exitSwaps = null; mgPrism.exitCount = 0;   // v77
-  mgPrism.clapPrev = null; mgPrism.clapReadyAt = 0; mgPrism.crack = null; mgPrism.spanPrev = null; mgPrismFlow = [];   // v79: no clap history or flow motes cross the transformation (v83: nor an armed crack)
+  mgPrism.clapPrev = null; mgPrism.clapReadyAt = 0; mgPrism.rift = null; mgPrismFlow = [];   // v79: no clap history or flow motes cross the transformation (v88: nor a live rift)
   mgPrism.nextFire.L = 0; mgPrism.nextFire.R = 0;
   mgResetAim();
 }
@@ -9496,7 +9494,7 @@ function mgPrismExit(now){
   mgPrismAllies = [];
   mgPrism.active = false; mgPrism.exitSince = 0; mgPrism.flashUntil = 0; mgPrism.crystal = false; mgPrism.summonSince = 0; mgPrism.orb = null;
   mgPrism.exitTarget = null; mgPrism.exitP = 0; mgPrism.exitOrder = null; mgPrism.exitSwaps = null; mgPrism.exitCount = 0;   // v77
-  mgPrism.crack = null; mgPrism.spanPrev = null; mgPrism.clapPrev = null; mgPrismFlow = [];   // v79: an exit ends the mosaic with the form (v83: an armed crack or a live shockwave dies with it too)
+  mgPrism.rift = null; mgPrism.clapPrev = null; mgPrismFlow = [];   // v79: an exit ends the mosaic with the form (v88: a live rift dies with it too)
   mgHands.L.charge = null; mgHands.R.charge = null;
   mgResetAim();
   if (avatar && avatar.head) explodeAt(avatar.head.x, avatar.head.y, '#ffffff');
@@ -9509,7 +9507,7 @@ function mgPrismClear(now){
   mgPrismAllies = [];
   mgPrism.active = false; mgPrism.exitSince = 0; mgPrism.flashUntil = 0; mgPrism.crystal = false; mgPrism.summonSince = 0; mgPrism.orb = null;   // v75: the summoned crystal dies with the form
   mgPrism.exitTarget = null; mgPrism.exitP = 0; mgPrism.exitOrder = null; mgPrism.exitSwaps = null; mgPrism.exitCount = 0;   // v77
-  mgPrism.crack = null; mgPrism.spanPrev = null; mgPrism.clapPrev = null; mgPrismFlow = [];   // v79 (v83: crack / span state likewise)
+  mgPrism.rift = null; mgPrism.clapPrev = null; mgPrismFlow = [];   // v79 (v88: rift state likewise)
 }
 /* v77 EXIT CONVERSION — while either 3s exit hold builds, the
    crystal avatar's pieces swap one at a time to the
@@ -9544,23 +9542,35 @@ function mgPrismExitCancel(target){
   if (target && mgPrism.exitTarget !== target) return;
   mgPrism.exitTarget = null; mgPrism.exitP = 0; mgPrism.exitOrder = null; mgPrism.exitSwaps = null; mgPrism.exitCount = 0;
 }
-/* v83 CLAP → CRACK → SHOCKWAVE — prism's two-stage sonic clap.
-   The clap READ is unchanged from v79 (the Hulk clap's own, from
-   updateHulk): prevHandDist convergence — the wrists must MEET
-   (within MG_PRISM_CLAP_DIST) while closing faster than
-   MG_PRISM_CLAP_SPEED, in front of the body and below the head,
-   so slow hand-togethers (easing into the duo aim, gathering a
-   captive) can never fire it. What the clap DOES changed in v83:
-   it no longer fires a shockwave — it ARMS one. A mosaic CRACK
-   splits the wall down its center (mgPrism.crack, drawn by
-   drawMgPrismCrack) and waits: the player throws their ARMS
-   APART to loose the shockwave (mgUpdatePrismCrack), or the
-   crack's MG_PRISM_CRACK_MS fuse runs out and it fizzles into
-   smoke (mgTickPrismWave). A clap while a crack already exists
-   — armed, waving or fizzling — arms nothing new. The
-   MG_PRISM_CLAP_MS cooldown no longer runs from the clap: it
-   runs from the shockwave's release (or, on a fizzle, is
-   backdated to the arming clap — see mgUpdatePrismCrack). */
+/* v88 CLAP → RIFT → EXPANSION — prism's sonic clap, reworked
+   from the v83 crack. The clap READ is unchanged from v79 (the
+   Hulk clap's own, from updateHulk): prevHandDist convergence —
+   the wrists must MEET (within MG_PRISM_CLAP_DIST) while closing
+   faster than MG_PRISM_CLAP_SPEED, in front of the body and below
+   the head, so slow hand-togethers (easing into the duo aim,
+   gathering a captive) can never fire it. What the clap DOES
+   changed in v88 (Ryan): it opens a RIFT at the exact point where
+   the hands met — a small localized CIRCLE of chromatic crystal
+   mosaic (radius MG_PRISM_RIFT_R0), not a fissure down the whole
+   wall. The rift sits armed, pulsing, until the player puts BOTH
+   HANDS INTO it (both wrists inside the circle — right after a
+   clap they already are, so pulling straight apart from the clap
+   just works) and PULLS THEM APART: the rift EXPANDS radially
+   from its center, its edge ratcheting out to the farther wrist
+   (mgUpdatePrismRift), and every free ball the growing edge
+   reaches dies in smoke (mgTickPrismRift). The rift DISCHARGES —
+   mosaic fades, cooldown starts — when it has grown to cover the
+   whole wall from its center (r reaches rMax, the distance to
+   the farthest corner), when the player lets go (both wrists
+   back inside 55% of the radius after real growth, or the wrists
+   are lost). Left un-grabbed for MG_PRISM_RIFT_MS (5s) it
+   FIZZLES — smoke off the rim, no kills, and the cooldown is
+   backdated to the arming clap so a fizzle never locks the
+   player out. A clap while a rift already exists — armed, held
+   or fading — opens nothing new. The MG_PRISM_CLAP_MS cooldown
+   runs from the discharge. (v83's center crack, its arms-apart
+   spread release and the twin horizontal shockwave fronts are
+   gone; v79's radial ripple went in v83.) */
 function mgUpdatePrismClap(now, dt){
   var wrL = avatar.points.wrL, wrR = avatar.points.wrR;
   if (!wrL || !wrR || !avatar.head){ mgPrism.clapPrev = null; return; }
@@ -9570,108 +9580,99 @@ function mgUpdatePrismClap(now, dt){
   if (prev === null || !(dt > 0)) return;
   var closing = (prev - dist) / dt;   // px/s the hands are converging
   var midX = (wrL.x + wrR.x) / 2, midY = (wrL.y + wrR.y) / 2;
-  if (dist < MG_PRISM_CLAP_DIST && closing > MG_PRISM_CLAP_SPEED && midY > avatar.head.y && now >= mgPrism.clapReadyAt && !mgPrism.crack){
-    mgPrism.crack = { born: now, seed: Math.random() * 100, waveAt: 0, fizzleAt: 0 };   // v83: the clap ARMS the crack — no kills, no cooldown yet
-    mgPrism.spanPrev = null;   // the arms-apart read starts its span history fresh
+  if (dist < MG_PRISM_CLAP_DIST && closing > MG_PRISM_CLAP_SPEED && midY > avatar.head.y && now >= mgPrism.clapReadyAt && !mgPrism.rift){
+    var rMax = Math.max(   // v88: full expansion = the rift reaches the farthest corner of the wall from its center
+      Math.hypot(midX, midY), Math.hypot(W - midX, midY),
+      Math.hypot(midX, H - midY), Math.hypot(W - midX, H - midY));
+    mgPrism.rift = { x: midX, y: midY, r: MG_PRISM_RIFT_R0, rMax: rMax, born: now, seed: Math.random() * 100, held: false, grew: false, fadeAt: 0, fizzleAt: 0 };   // v88: the clap opens the rift AT the clap point — no kills, no cooldown yet
     explodeAt(midX, midY, '#ffffff');
   }
 }
-/* The fissure's center x at height y: a seeded wander off the
-   screen's center line (the one offset the draw and the fizzle
-   smoke share, so the smoke rises off the drawn line), with a
-   slow shimmer while it lives. Rows are ~46px tall. */
-function mgPrismCrackX(ck, y, now){
-  var row = Math.floor(y / 46);
-  var off = (fireHash(ck.seed * 13.7 + row * 7.31) - 0.5) * 52
-          + (fireHash(ck.seed * 29.3 + (row + 1) * 7.31) - 0.5) * 26
-          + Math.sin(now * 0.0016 + row * 0.9 + ck.seed) * 4;
-  return W / 2 + off;
+/* The rift's discharge: the mosaic fades (the draw reads
+   fadeAt) and the clap cooldown starts HERE. */
+function mgPrismRiftDischarge(rf, now){
+  rf.fadeAt = now;
+  mgPrism.clapReadyAt = now + MG_PRISM_CLAP_MS;   // v88: the cooldown runs from the discharge
+  explodeAt(rf.x, rf.y, '#ffffff');
 }
-/* STAGE 2 (v83) — the release read, run every prism frame while
-   a crack exists. ARMS APART: both wrists out on their own
-   sides of the body's center, the wrist SPAN past
-   MG_PRISM_SPREAD shoulder-widths and still OPENING faster
-   than MG_PRISM_SPREAD_V — or past MG_PRISM_SPREAD_FULL
-   outright, where a full spread held wide counts on its own.
-   Deliberate (a span that wide never happens by accident at the
-   wall) but not fussy (no height band, no extension test — the
-   span does the work). On release the crack becomes the
-   shockwave (waveAt) and the MG_PRISM_CLAP_MS cooldown starts
-   HERE, not at the clap. If instead the crack's
-   MG_PRISM_CRACK_MS fuse lapses unreleased, the fizzle starts:
-   clapReadyAt is backdated to the arming clap + the cooldown,
-   which the 5s fuse has already outlasted — so the fizzle
-   itself never locks the player out, and a fresh clap can
-   re-arm the moment the smoke clears. */
-function mgUpdatePrismCrack(now, dt){
-  var ck = mgPrism.crack;
-  if (!ck || ck.waveAt){ mgPrism.spanPrev = null; return; }
-  if (ck.fizzleAt) return;   // dissolving — the tick owns it now
-  if (now - ck.born >= MG_PRISM_CRACK_MS){
-    ck.fizzleAt = now;
-    mgPrism.clapReadyAt = ck.born + MG_PRISM_CLAP_MS;   // already in the past: a fizzle adds no lockout of its own
-    mgPrism.spanPrev = null;
+/* STAGE 2 (v88) — the grab, the expansion and the let-go, run
+   every prism frame while a rift exists. GRAB: both wrists
+   inside the circle. EXPANSION: while held, the radius ratchets
+   out to the farther wrist — it never shrinks back, so the
+   player stretches the rift open hand over hand and it stays
+   stretched. LET-GO (discharge): the radius reaches rMax (the
+   rift has swallowed the wall), or after real growth both
+   wrists come back inside 55% of the radius (hands pulled out
+   of the rim, back toward the middle), or the wrists are lost
+   mid-hold. An ARMED rift nobody grabs runs on the
+   MG_PRISM_RIFT_MS fuse instead: at 5s the fizzle starts and
+   the cooldown is backdated to the arming clap + the cooldown,
+   which the fuse has already outlasted — a fizzle adds no
+   lockout of its own. */
+function mgUpdatePrismRift(now, dt){
+  var rf = mgPrism.rift;
+  if (!rf || rf.fadeAt || rf.fizzleAt) return;   // discharging or dissolving — the tick owns it now
+  if (!rf.held && now - rf.born >= MG_PRISM_RIFT_MS){
+    rf.fizzleAt = now;
+    mgPrism.clapReadyAt = rf.born + MG_PRISM_CLAP_MS;   // already in the past: a fizzle never locks the player out
     return;
   }
   var wrL = avatar.points.wrL, wrR = avatar.points.wrR;
-  var shL = avatar.points.shL, shR = avatar.points.shR, hip = avatar.points.hipC;
-  if (!wrL || !wrR || !shL || !shR || !hip){ mgPrism.spanPrev = null; return; }
-  var shoulderW = Math.hypot(shR.x - shL.x, shR.y - shL.y);
-  if (!(shoulderW > 10)){ mgPrism.spanPrev = null; return; }
-  var span = Math.abs(wrR.x - wrL.x);
-  var prev = mgPrism.spanPrev;
-  mgPrism.spanPrev = span;
-  if (prev === null || !(dt > 0)) return;
-  var spanVel = (span - prev) / dt;   // px/s the span is opening
-  var ownSides = (wrL.x - hip.x) * (shL.x - hip.x) > 0 && (wrR.x - hip.x) * (shR.x - hip.x) > 0;   // each wrist out on its own shoulder's side — crossed arms never read
-  if (ownSides && span > shoulderW * MG_PRISM_SPREAD && (spanVel > MG_PRISM_SPREAD_V || span > shoulderW * MG_PRISM_SPREAD_FULL)){
-    ck.waveAt = now;
-    mgPrism.clapReadyAt = now + MG_PRISM_CLAP_MS;   // v83: the cooldown runs from the release
-    mgPrism.spanPrev = null;
-    explodeAt(W / 2, (wrL.y + wrR.y) / 2, '#ffffff');
-  }
-}
-/* How far the shockwave's fronts have travelled from the crack:
-   ease-out over MG_PRISM_WAVE_MS until they reach the farther
-   screen edge (the crack sits on the center line, so that is
-   half the wall's width). */
-function mgPrismWaveD(ck, now){
-  var p = Math.min(1, Math.max(0, (now - ck.waveAt) / MG_PRISM_WAVE_MS));
-  return (W / 2) * (1 - Math.pow(1 - p, 2));
-}
-/* The live shockwave's kills, and the fizzle's smoke. While the
-   wave runs, every FREE ball whose center a front has passed —
-   |x - center| within the fronts' travel — dies the standard
-   smoke death, staggered by its horizontal distance from the
-   crack. Held balls (the captive, the tractor target, a working
-   encase crystal — all prismHeld) are not free and are skipped,
-   as are the allies (they no longer live in mgBots at all). The
-   crack state clears itself once the fade is over. A FIZZLING
-   crack kills nothing: it sheds rising smoke puffs along the
-   fissure line while the mosaic dissolves, then clears. */
-function mgTickPrismWave(now){
-  var ck = mgPrism.crack;
-  if (!ck) return;
-  if (ck.waveAt){
-    if (now - ck.waveAt > MG_PRISM_WAVE_MS + MG_PRISM_WAVE_FADE_MS){ mgPrism.crack = null; return; }
-    var D = mgPrismWaveD(ck, now), cx = W / 2;
-    var targets = mgBots.slice();   // mgHitBall splices mgBots — walk a copy
-    for (var i = 0; i < targets.length; i++){
-      var b = targets[i];
-      if (b.prismHeld) continue;
-      if (Math.abs(b.x - cx) <= D) mgHitBall(b, 'fire', now);
-    }
+  if (!wrL || !wrR){
+    if (rf.held) mgPrismRiftDischarge(rf, now);   // hands vanished mid-hold — the rift lets go
     return;
   }
-  if (ck.fizzleAt){
-    if (now - ck.fizzleAt > MG_PRISM_CRACK_FIZZLE_MS){ mgPrism.crack = null; mgPrism.spanPrev = null; return; }
-    for (var s = 0; s < 2; s++){   // smoke rises off the line as the mosaic lets go
-      var sy = Math.random() * H;
-      var sx = mgPrismCrackX(ck, sy, now) + (Math.random() - 0.5) * 44;
+  var dL = Math.hypot(wrL.x - rf.x, wrL.y - rf.y);
+  var dR = Math.hypot(wrR.x - rf.x, wrR.y - rf.y);
+  if (!rf.held){
+    if (dL <= rf.r && dR <= rf.r) rf.held = true;   // both hands in the rift — it is taken hold of
+    return;
+  }
+  var far = Math.max(dL, dR);
+  if (far > rf.r){
+    rf.r = Math.min(far, rf.rMax);   // the edge follows the farther hand, radially out from the center
+    if (rf.r > MG_PRISM_RIFT_R0 + 24) rf.grew = true;
+  }
+  if (rf.r >= rf.rMax - 1){ mgPrismRiftDischarge(rf, now); return; }   // fully expanded — the wall is consumed
+  if (rf.grew && dL < rf.r * 0.55 && dR < rf.r * 0.55) mgPrismRiftDischarge(rf, now);   // hands pulled out of the rim — let go
+}
+/* The held rift's kills, the discharge's cleanup and the
+   fizzle's smoke. While the rift is HELD, every FREE ball whose
+   center the disc covers dies the standard smoke death — the
+   growing edge does the reaching, so kills land staggered by
+   each ball's distance from the rift's center. Held balls (the
+   captive, the tractor target, a working encase crystal — all
+   prismHeld) are not free and are skipped, as are the allies
+   (they no longer live in mgBots at all). An ARMED rift kills
+   nothing — it is a small dormant circle until hands take it. A
+   FIZZLING rift kills nothing either: it sheds rising smoke
+   puffs around its rim while the mosaic dissolves, then
+   clears. */
+function mgTickPrismRift(now){
+  var rf = mgPrism.rift;
+  if (!rf) return;
+  if (rf.fadeAt){
+    if (now - rf.fadeAt > MG_PRISM_RIFT_FADE_MS) mgPrism.rift = null;
+    return;
+  }
+  if (rf.fizzleAt){
+    if (now - rf.fizzleAt > MG_PRISM_RIFT_FIZZLE_MS){ mgPrism.rift = null; return; }
+    for (var s = 0; s < 2; s++){   // smoke rises off the rim as the mosaic lets go
+      var a = Math.random() * Math.PI * 2;
+      var sx = rf.x + Math.cos(a) * rf.r + (Math.random() - 0.5) * 20;
+      var sy = rf.y + Math.sin(a) * rf.r + (Math.random() - 0.5) * 20;
       mgSmoke.push({ x: sx, y: sy, vx: (Math.random() - 0.5) * 16, vy: -22 - Math.random() * 30,
         r: 8 + Math.random() * 12, grow: 24 + Math.random() * 20,
         life: 1, decay: 0.9 + Math.random() * 0.5, white: false });
     }
+    return;
+  }
+  if (!rf.held) return;
+  var targets = mgBots.slice();   // mgHitBall splices mgBots — walk a copy
+  for (var i = 0; i < targets.length; i++){
+    var b = targets[i];
+    if (b.prismHeld) continue;
+    if (Math.hypot(b.x - rf.x, b.y - rf.y) <= rf.r) mgHitBall(b, 'fire', now);
   }
 }
 /* One chunky crystal mosaic TILE (the v79 ripple sheet's
@@ -9693,76 +9694,45 @@ function mgPrismTile(tx, ty, TILE, now, seedBase){
     ctx.beginPath(); ctx.moveTo(tx + TILE, ty); ctx.lineTo(tx + TILE, ty + TILE); ctx.lineTo(tx, ty + TILE); ctx.stroke();
   }
 }
-/* The CRACK and its SHOCKWAVE (v83), drawn at the very top of
-   drawMagic — behind the rune, the balls, the body and every
-   effect, so the player keeps playing through all of it.
-   ARMED: a jagged vertical FISSURE of mosaic crystal tiles
-   clustered along the wandering center line (mgPrismCrackX),
-   swelling a little wider around the screen's middle, a bright
-   chromatic core line down the split, and a subtle pulse — the
-   wall itself, cracked into crystal, waiting. FIZZLING: the
-   same sheet at a fading alpha while mgTickPrismWave sheds its
-   smoke along the line. RELEASED: the mosaic sheet fills the
-   band the two fronts have crossed (|x - center| within the
-   travel), bright chromatic fronts riding both edges, until the
-   fronts reach the walls and the whole sheet fades back to
-   white over MG_PRISM_WAVE_FADE_MS. */
-function drawMgPrismCrack(now){
-  var ck = mgPrism.crack;
-  if (!ck) return;
-  var TILE = 54, cx = W / 2;
-  if (ck.waveAt){
-    var age = now - ck.waveAt, alpha = 1;
-    if (age > MG_PRISM_WAVE_MS){
-      var fp = (age - MG_PRISM_WAVE_MS) / MG_PRISM_WAVE_FADE_MS;
-      if (fp >= 1) return;
-      alpha = 1 - fp;
-    }
-    var D = mgPrismWaveD(ck, now);
-    if (D < 4) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.beginPath(); ctx.rect(cx - D, 0, D * 2, H); ctx.clip();
-    var tx0 = Math.floor((cx - D) / TILE) * TILE, tx1 = cx + D;
-    for (var ty = 0; ty < H; ty += TILE)
-      for (var tx = tx0; tx < tx1; tx += TILE)
-        mgPrismTile(tx, ty, TILE, now, ck.seed * 3.1);
-    ctx.restore();
-    if (age <= MG_PRISM_WAVE_MS){   // the two fronts, while the wave is still crossing
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5;
-      ctx.shadowColor = 'hsla(' + Math.floor((now * 0.36) % 360) + ',90%,65%,.9)'; ctx.shadowBlur = 18;
-      ctx.beginPath(); ctx.moveTo(cx - D, 0); ctx.lineTo(cx - D, H); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + D, 0); ctx.lineTo(cx + D, H); ctx.stroke();
-      ctx.restore();
-    }
-    return;
+/* The RIFT (v88), drawn at the very top of drawMagic — behind
+   the rune, the balls, the body and every effect, so the player
+   keeps playing through all of it. A DISC of the v79/v83 crystal
+   mosaic tiles clipped to the rift's circle at the clap point,
+   with a bright chromatic rim riding the edge. ARMED: the small
+   circle pulses softly, waiting for hands. HELD: full alpha,
+   the rim thickens, and the disc grows with the radius as the
+   hands stretch it open. DISCHARGING: the whole disc fades back
+   to white over MG_PRISM_RIFT_FADE_MS. FIZZLING: the same fade,
+   slower, while mgTickPrismRift sheds smoke off the rim. */
+function drawMgPrismRift(now){
+  var rf = mgPrism.rift;
+  if (!rf) return;
+  var TILE = 54, alpha;
+  if (rf.fadeAt){
+    var fp = (now - rf.fadeAt) / MG_PRISM_RIFT_FADE_MS;
+    if (fp >= 1) return;
+    alpha = 1 - fp;
+  } else if (rf.fizzleAt){
+    alpha = Math.max(0, 1 - (now - rf.fizzleAt) / MG_PRISM_RIFT_FIZZLE_MS);
+    if (alpha <= 0.01) return;
+  } else {
+    alpha = rf.held ? 1 : 0.84 + 0.16 * Math.sin(now * 0.004 + rf.seed);   // the armed pulse
   }
-  var a2 = 0.84 + 0.16 * Math.sin(now * 0.004 + ck.seed);   // the armed pulse
-  if (ck.fizzleAt) a2 *= Math.max(0, 1 - (now - ck.fizzleAt) / MG_PRISM_CRACK_FIZZLE_MS);   // the dissolve
-  if (a2 <= 0.01) return;
   ctx.save();
-  ctx.globalAlpha = a2;
-  for (var yy = 0; yy < H; yy += TILE){
-    var lx = mgPrismCrackX(ck, yy + TILE / 2, now);
-    var bulge = 1 + 1.1 * Math.exp(-Math.pow((yy + TILE / 2 - H / 2) / (H * 0.22), 2));   // wider around the middle of the wall
-    var halfW = TILE * 0.78 * bulge;
-    var gx0 = Math.floor((lx - halfW) / TILE) * TILE, gx1 = lx + halfW;
-    for (var gx = gx0; gx < gx1; gx += TILE){
-      if (Math.abs(gx + TILE / 2 - lx) > halfW + TILE * 0.3) continue;
-      mgPrismTile(gx, yy, TILE, now, ck.seed * 3.1);
-    }
-  }
-  // the fissure's glowing core: a bright jagged line down the split
-  ctx.beginPath();
-  for (var py = 0; py <= H; py += 23){
-    var px = mgPrismCrackX(ck, py, now);
-    if (py === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.6;
-  ctx.shadowColor = 'hsla(' + Math.floor((now * 0.36) % 360) + ',90%,65%,.95)'; ctx.shadowBlur = 14;
-  ctx.stroke();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(rf.x, rf.y, rf.r, 0, Math.PI * 2); ctx.clip();
+  var tx0 = Math.floor((rf.x - rf.r) / TILE) * TILE, tx1 = rf.x + rf.r;
+  var ty0 = Math.floor((rf.y - rf.r) / TILE) * TILE, ty1 = rf.y + rf.r;
+  for (var ty = ty0; ty < ty1; ty += TILE)
+    for (var tx = tx0; tx < tx1; tx += TILE)
+      mgPrismTile(tx, ty, TILE, now, rf.seed * 3.1);
+  ctx.restore();
+  // the rim: a bright chromatic ring on the rift's edge
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = rf.held ? 5 : 3.2;
+  ctx.shadowColor = 'hsla(' + Math.floor((now * 0.36) % 360) + ',90%,65%,.95)'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.arc(rf.x, rf.y, rf.r, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
 function mgBallHasPrismShot(b){
@@ -9887,9 +9857,9 @@ function mgUpdatePrism(now, dt){
   mgTickPrismAllies(now, dt);
   mgPrism.beam = null;
   if (!avatar || now < mgPrism.flashUntil) return true;   // the white second: nothing reads until the player fades back in
-  mgUpdatePrismClap(now, dt);   // v83: the clap read runs every prism frame — it keeps the wrist-convergence history honest across the branches below; a clap now ARMS the crack instead of firing
-  mgUpdatePrismCrack(now, dt);  // v83: while a crack is armed, the arms-apart release read (and its 5s fizzle fuse)
-  mgTickPrismWave(now);         // v83: a live shockwave kills as its fronts reach each free ball, whatever the hands are doing; a fizzling crack sheds its smoke here
+  mgUpdatePrismClap(now, dt);   // v88: the clap read runs every prism frame — it keeps the wrist-convergence history honest across the branches below; a clap now OPENS a rift at the clap point instead of firing
+  mgUpdatePrismRift(now, dt);   // v88: while a rift exists, the grab / expansion / let-go read (and its 5s un-grabbed fizzle fuse)
+  mgTickPrismRift(now);         // v88: a held rift kills every free ball its disc covers, whatever else the hands are doing; a fizzling rift sheds its smoke here
   if (mgPrism.exitTarget === 'standard' && !mgRune.exitSince) mgPrismExitCancel('standard');   // v77: the chest exit died on some early-return path — never leave a frozen half-conversion behind
   // two-handed return to solar: BOTH HANDS RAISED, held for
   // MG_PRISM_EXIT_MS (v77: 3s — the old 600ms kept firing by
@@ -12573,7 +12543,7 @@ function drawMgFlower(x, y, r, rot, pink){
   ctx.restore();
 }
 function drawMagic(now){
-  drawMgPrismCrack(now);   // v83: the clap's crack and shockwave mosaic — the ground itself, behind the rune, the balls, the body and everything else in the scene
+  drawMgPrismRift(now);   // v88: the clap's rift — a localized mosaic disc at the clap point, behind the rune, the balls, the body and everything else in the scene
   drawMagicRune(now);
   drawMgFlowerRing(now);   // v69: the flower ring formation — behind the balls and the body, like Doom's rune / the Ten Rings circle
   // vines behind the balls
